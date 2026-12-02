@@ -5,7 +5,7 @@
 KI-Agenten sind eine neue Art von Online-Käufern. Mit Trusteed, dem Netzwerk, das Unternehmen und Agenten verbindet, können sie zu Ihren Bedingungen in Ihrem Shop einkaufen.
 
 - Legen Sie Ihre Geschäftsregeln fest: wer kaufen darf, bis zu welchem Betrag, welche Kategorien Sie Agenten nicht anbieten, Preisgrenzen, Lagerbestände, die Sie vor betrügerischen Agenten schützen, und mehr.
-- Erhalten Sie signierte Belege. Jede Transaktion erzeugt einen kryptografisch signierten Beleg, an dem sich jede Manipulation erkennen lässt und der festhält, was der Agent tatsächlich getan hat, eine überprüfbare Aufzeichnung des signierten Kontexts der Operation (sie belegt nicht die Identität des Agenten). An eIDAS (EU) und an eSIGN (USA) ausgerichtet, aber noch keine *qualifizierte* Signatur und kein qualifizierter Zeitstempel, sodass er für sich allein kein fertiger Streitfallnachweis für eine Bank oder ein Gericht ist.
+- Erhalten Sie signierte Belege. Jeder Kauf, den ein Agent per MCP über Trusteed tätigt, erzeugt einen kryptografisch signierten, überprüfbaren Beleg, in dem jede spätere Änderung seines Inhalts erkannt wird und der festhält, was der Agent tatsächlich getan hat, eine überprüfbare Aufzeichnung des signierten Kontexts der Operation (sie belegt nicht die Identität des Agenten). Noch keine *qualifizierte* Signatur und kein qualifizierter Zeitstempel, sodass er für sich allein kein fertiger Streitfallnachweis für eine Bank oder ein Gericht ist.
 - Sehen Sie, was Agenten tun: wie viel sie ausgeben, was sie kaufen und wie oft.
 - Sperren Sie Agenten, die gefährlich wirken oder Probleme verursachen.
 - Nehmen Sie Käufe in digitalen Währungen über das X402-Protokoll an.
@@ -36,7 +36,7 @@ Jedes Panel unten entspricht einem Eintrag im **Trusteed**-Menü innerhalb von W
 |--------------------------------------|------------------|
 | ![Trust Receipts](assets/screenshots/ai-receipts.png) | ![Agent Readiness](assets/screenshots/agent-readiness.png) |
 
-Jede Agententransaktion erzeugt einen signierten Vertrauensbeleg (Trust Receipt), einen Datensatz, an dem sich jede Manipulation erkennen lässt (an eIDAS und an eSIGN ausgerichtet), der unter **Meine Verkäufe → KI-Verkäufe** aufgeführt wird. Mit einem Klick auf eine Zeile sehen Sie die Details: Agenten-ID, aufgerufenes Tool, Input- und Output-Hashes, JWS. Den Beleg können Sie außerdem als ZIP-Datei herunterladen. Der Export ist ein überprüfbarer Nachweis der Agentenintegrität. Er dient als Absicherung, wenn ein Käufer behauptet, die Bestellung nie aufgegeben zu haben, ersetzt aber für sich allein nicht die Nachweise, die eine Bank oder ein Gericht im Streitfall verlangen kann.
+Jeder Kauf, den ein Agent per MCP über Trusteed tätigt, erzeugt einen kryptografisch signierten, überprüfbaren Vertrauensbeleg (Trust Receipt), einen Datensatz, in dem jede spätere Änderung erkannt wird, der unter **Meine Verkäufe → KI-Verkäufe** aufgeführt wird. Mit einem Klick auf eine Zeile sehen Sie die Details: Agenten-ID, aufgerufenes Tool, Input- und Output-Hashes, JWS. Den Beleg können Sie außerdem als ZIP-Datei herunterladen. Der Export ist ein überprüfbarer Nachweis der Agentenintegrität. Er dient als Absicherung, wenn ein Käufer behauptet, die Bestellung nie aufgegeben zu haben, ersetzt aber für sich allein nicht die Nachweise, die eine Bank oder ein Gericht im Streitfall verlangen kann. Andere Kaufwege (ACP REST, WebMCP, Browser-Zahlung) werden separat gemessen. Die gemessene Abdeckung wird unter /status und /api/v1/health (`trust_receipt_coverage`) veröffentlicht.
 
 ## Funktionen
 

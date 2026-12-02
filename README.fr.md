@@ -5,7 +5,7 @@
 Les agents IA sont un nouveau type d'acheteur en ligne. Avec Trusteed, le réseau qui met en relation les entreprises et les agents, ils peuvent acheter dans votre boutique selon vos conditions.
 
 - Définissez vos règles métier : qui peut acheter, jusqu'à quel montant, quelles catégories vous ne proposez pas aux agents, des limites de prix, des niveaux de stock qui vous protègent des agents frauduleux, et plus encore.
-- Recevez des reçus signés. Chaque transaction produit un reçu signé cryptographiquement, dont toute altération est détectable, et qui enregistre ce que l'agent a réellement fait, un enregistrement vérifiable du contexte signé de l'opération (il ne prouve pas l'identité de l'agent). Aligné sur eIDAS (UE) et sur eSIGN (États-Unis), mais pas encore une signature ni un horodatage *qualifiés* : seul, il n'est donc pas une preuve de litige prête à être présentée à une banque ou à un tribunal.
+- Recevez des reçus signés. Chaque achat qu'un agent effectue par MCP via Trusteed produit un reçu signé cryptographiquement et vérifiable, dans lequel toute modification ultérieure de son contenu est détectée, et qui enregistre ce que l'agent a réellement fait, un enregistrement vérifiable du contexte signé de l'opération (il ne prouve pas l'identité de l'agent). Ce n'est pas encore une signature ni un horodatage *qualifiés* : seul, il n'est donc pas une preuve de litige prête à être présentée à une banque ou à un tribunal.
 - Voyez ce que font les agents : combien ils dépensent, ce qu'ils achètent et à quelle fréquence.
 - Bloquez les agents qui semblent dangereux ou qui posent problème.
 - Acceptez des achats en monnaies numériques grâce au protocole X402.
@@ -36,7 +36,7 @@ Chaque panneau ci-dessous correspond à un élément du menu **Trusteed** dans W
 |--------------------------------------|------------------|
 | ![Trust Receipts](assets/screenshots/ai-receipts.png) | ![Agent Readiness](assets/screenshots/agent-readiness.png) |
 
-Chaque transaction d'un agent génère un reçu de confiance signé, un enregistrement dont toute altération est détectable (aligné sur eIDAS et sur eSIGN) répertorié sous **Mes Ventes → Ventes IA**. Cliquez sur une ligne pour voir le détail : ID de l'agent, outil appelé, hachages d'entrée et de sortie, JWS. Vous pouvez aussi télécharger le reçu au format ZIP. L'export est une preuve vérifiable de l'intégrité de l'agent. Il sert d'appui si un acheteur affirme n'avoir jamais passé la commande, mais seul, il ne remplace pas les preuves qu'une banque ou un tribunal peut exiger en cas de litige.
+Chaque achat qu'un agent effectue par MCP via Trusteed génère un reçu de confiance signé cryptographiquement et vérifiable, un enregistrement dans lequel toute modification ultérieure est détectée, répertorié sous **Mes Ventes → Ventes IA**. Cliquez sur une ligne pour voir le détail : ID de l'agent, outil appelé, hachages d'entrée et de sortie, JWS. Vous pouvez aussi télécharger le reçu au format ZIP. L'export est une preuve vérifiable de l'intégrité de l'agent. Il sert d'appui si un acheteur affirme n'avoir jamais passé la commande, mais seul, il ne remplace pas les preuves qu'une banque ou un tribunal peut exiger en cas de litige. Les autres voies d'achat (ACP REST, WebMCP, paiement dans le navigateur) sont mesurées séparément. La couverture mesurée est publiée sur /status et /api/v1/health (`trust_receipt_coverage`).
 
 ## Fonctionnalités
 
