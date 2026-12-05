@@ -159,81 +159,11 @@ esta página existe para cazar.
 
 ## Historial de cambios
 
-### 2.3.4
+### 2.5.16
 
-- Nuevo: cuando una comprobación no se pudo ejecutar, el panel ahora explica qué la desbloquearía (nada que hacer, hay que configurar algo, falta esperar datos, o ha fallado una comprobación nuestra) en vez de una lista plana de grises sin explicar.
-- Nuevo: el panel ahora muestra qué servidor nuestro respondió a tu petición, una etiqueta corta y opaca. Útil para comparar lo que ves aquí con lo que ve soporte; nunca revela un nombre de host o de servicio.
+- Cambiado: limpieza de marca. El aviso del administrador, los metadatos de Composer y la cabecera User-Agent usan ya el nombre Trusteed. Esta versión incluye también los cambios de la 2.5.12 a la 2.5.15, que no se publicaron como versiones separadas.
 
-### 2.3.3
-
-- Nuevo: en Ajustes puedes elegir qué herramientas sirve tu tienda a los agentes. Si nunca has guardado una lista, el panel te dice que lo que sirve es el conjunto básico que trae la plataforma, y no una elección tuya.
-- Nuevo: un botón para volver a comprobar sin esperar al barrido diario, y el panel recuerda qué ha cambiado desde la comprobación anterior.
-- Cambiado: nuestras propias averías dejan de contarse como incoherencias de tu tienda. El panel las separa, porque no puedes hacer nada con ellas.
-
-### 2.3.2
-
-- Corregido: la página de disponibilidad para agentes se publicaba sin su hoja de estilos, así que el panel salía sin formato.
-- Corregido: el panel podía mostrar la carcasa en un idioma y el diagnóstico en otro. El idioma resuelto viaja ahora junto a los textos, en vez de detectarse dos veces por separado.
-- Nuevo: cada hallazgo lleva un enlace a donde se corrige, y las afirmaciones del comercio (el plazo de entrega y las demás) aparecen con el respaldo que tiene cada una.
-- Cambiado: una tienda sin ninguna comprobación todavía se lee como «comprobando» en lugar de «se comprueba una vez al día»: abrir el panel ya lanza la primera comprobación en segundo plano.
-
-### 2.3.1
-
-- Corrección crítica: la 2.3.0 salió con un error de sintaxis PHP en el enrutador del admin (`->render_spa_shell()` sin `$this`, y `array( , 'render_agent_readiness' )`). Activarla tumbaba **todo el escritorio de WordPress**, no sólo las páginas de Trusteed. Si estás en 2.3.0, actualiza ya. Ahora se comprueba la sintaxis de todos los ficheros PHP del plugin.
-- Corregido: la página «Agent Readiness» enseñaba el Trust Center. El montaje de la SPA valida la sección contra una lista blanca y `agent-readiness` nunca se añadió, así que caía en silencio: el comerciante pulsaba «Agent Readiness» y veía otro panel.
-
-### 2.3.0
-
-- **Nuevo: panel de preparación agéntica.** *¿Me encuentran los agentes?* llega al panel de administración. Contrasta lo que tu tienda anuncia con lo que responde de verdad, en **16 comprobaciones**, y las enseña las dieciséis, no sólo las que fallan. Una comprobación que no se ha podido hacer dice **por qué** (tienda sin conectar, todavía sin pedidos entregados, nada que comparar esta vez) en vez de dejar un hueco que se lee como avería. Ver «El panel de preparación agéntica» más arriba.
-- Corregido: el diagnóstico se escribía en castellano dentro de la API y se mostraba tal cual, así que un comerciante con el panel en inglés leía encabezados en inglés y hallazgos en castellano. Las comprobaciones emiten ahora códigos neutros de idioma y el texto se compone al servirlo, en el idioma que estés usando.
-- Corregido: la comprobación C1 («anuncias herramientas que tu tienda no sirve») daba por servido el catálogo público entero cuando no había lista de herramientas configurada: informaba de 46 de 48 respondiendo cuando el servidor sirve 12. Fallaba en la dirección aduladora, que es justo la que este panel existe para cazar.
-- Corregido: la comprobación C6 («anuncias como disponible algo que está apagado») daba una capacidad por apagada siempre que su bandera no estuviera puesta, incluso en banderas que están encendidas por defecto. Era una falsa alarma en todas las tiendas.
-
-### 2.2.2
-
-- Corrección de seguridad: el cliente de la API aceptaba una URL base en loopback o en rango privado RFC1918 (`10.*`, `172.16–31.*`, `192.168.*`, `localhost`, `127.*`) en **todos** los entornos, incluso por HTTP plano. Una instalación cuya URL de API hubiese sido redirigida enviaría su credencial `X-AgenticMCP-Key` a una dirección interna. Ese modo de desarrollo ahora hay que activarlo a propósito y viene desactivado: sólo se habilita con `TRUSTEED_ALLOW_LOCAL_API_BASE` o con el tipo de entorno `local` de WordPress. Es la misma puerta que `Trusteed_Token_Broker` ya aplicaba con `WP_DEBUG` y que este cliente había perdido.
-- Corrección de seguridad: los metadatos de instancia en la nube y los rangos internos de IPv6 quedan bloqueados en todos los entornos, *incluido* el modo de desarrollo, que antes los reabría todos: `169.254.0.0/16` (IMDS), Alibaba `100.100.100.200`, `metadata.google.internal`, unique-local `fc00::/7` y link-local `fe80::/10`. Además devuelven su propio código de error en lugar del engañoso «configura una URL HTTPS».
-- Corregido: los hosts IPv6 no coincidían con ninguna comprobación: `parse_url()` los devuelve entre corchetes (`[::1]`), así que la entrada de loopback `::1` era código muerto.
-- Corrección de privacidad: al desinstalar quedaban 21 filas de opciones, entre ellas tres secretos cifrados (`trusteed_embed_wp_secret`, `trusteed_enforcement_hmac_secret`, `trusteed_woo_webhook_secret`) y los alias heredados `amcp_*` que el accesor de opciones sigue leyendo como reserva, de modo que una reinstalación podía resucitar un secreto viejo. `uninstall.php` ahora limpia los tres espacios de nombres más los transitorios de snapshot y JWKS. Un test nuevo recorre el código buscando toda clave de opción escribible y falla si la lista de desinstalación se queda atrás.
-- Corrección de documentación: los recibos de confianza se describían como «prueba de la transacción real en caso de disputa». El propio producto dice lo contrario: una prueba verificable de integridad, no evidencia de disputa lista para un banco o un tribunal. Corregido para que coincida.
-- Corrección de documentación: la FAQ de desactivación afirmaba que desactivar desconecta la tienda y que no quedan datos residuales en nuestros servidores. Desactivar no hace nada, y desconectar conserva el registro de la tienda y los productos sincronizados. Corregido, documentando la vía para solicitar el borrado.
-- Corrección de documentación: se decía que el catálogo sincronizaba «variantes y reseñas»; no se envía ninguna de las dos. La lista de campos transmitidos ahora es exacta.
-- Corrección de documentación: `Tested up to` / `WC tested up to` no coincidían entre `readme.txt` (6.9 / 10.6) y la cabecera del plugin (6.7 / 9.5). Ambos dicen ya 6.9 / 10.6. Los tests automáticos se ejecutan contra WordPress 6.8 con la última WooCommerce estable en PHP 8.1–8.2.
-- Corrección de documentación: arreglados enlaces que daban 404: `/developers`, `/privacy` y `/terms` necesitan el prefijo `/en/`, y `/support` no existe (sustituido por el formulario de contacto y las issues de GitHub).
-
-### 2.2.1
-
-- Corregido: `browse_categories` enviaba la misma cadena envuelta en delimitadores al canal legible por máquina y al narrado. `guardMerchantField` envuelve el texto del comercio por defecto en `<<<MERCHANT_CONTENT_START>>> … <<<MERCHANT_CONTENT_END>>>` para que un agente distinga "esto es dato del comercio, no una instrucción", pero la tool reutilizaba esa misma cadena ya envuelta para `structuredContent`, así que una categoría llamada "Zapatillas" aparecía como `<<<MERCHANT_CONTENT_START>>>Zapatillas<<<MERCHANT_CONTENT_END>>>` en el canal de máquina. Ahora `structuredContent` recibe el valor sin envolver; los delimitadores se quedan solo donde cumplen su función, en la narración.
-- Corregido: la regla R047 (importe mínimo de aportación) no tenía campo en el panel de administración: sus parámetros existían en el esquema pero solo se podían configurar por API.
-- Corregido: `MerchantCheckoutConfig` tenía texto traducido para un estado vacío (`noRails`, presente en `en.ts` y `es.ts`) que el componente nunca pintaba, así que un comercio sin rieles de pago configurados veía una lista vacía sin explicación.
-- Corregido: el bundle del panel de administración (`assets/admin-spa/`) se distribuía sin minificar: 869 KB / 25.064 líneas en vez de los 490 KB / 41 líneas que produce el comando de build documentado. Reconstruido desde la fuente con nombre de fichero estable (`admin-spa.js`), igual que los otros tres conectores de plataforma.
-
-### 2.2.0
-
-- Corrección de seguridad: el verificador de tokens de agente trataba `exp` e `iat` como opcionales: ambas comprobaciones colgaban de `> 0`, así que un token que simplemente OMITÍA el claim se saltaba la comprobación entera. Sin `exp` no caducaba nunca; sin `iat` no tenía antigüedad máxima. Ahora los dos son obligatorios, y un valor no numérico se rechaza en vez de convertirse. La protección anti-replay ya era fail-closed aquí (un `jti` ausente o mal formado se rechaza), así que esto cierra la mitad que faltaba.
-- Corrección de seguridad: un `iat` en el futuro se rechaza (se toleran 30s de desfase de reloj). Combinado con la ventana de antigüedad máxima daba una vida deslizante: `ahora - iat` se mantiene pequeño mientras el emisor siga empujando el claim hacia adelante, así que el token no envejecía nunca.
-- Corrección: la regla R036 (valor máximo por línea) leía su tope de un parámetro llamado `maxCents`, copiado de R035. El nombre canónico es `maxCentsPerLine`, y es el único que acepta el esquema estricto del panel del comerciante, así que un tope configurado por el comerciante nunca habría llegado a la comprobación. Ahora se lee primero la clave canónica; `maxCents` se sigue aceptando como reserva.
-- Corrección: el test de conformidad entre lenguajes resolvía su fixture por una ruta que sólo existe en el monorepo de desarrollo, así que fallaba en este repositorio. Ahora lee la copia incluida en `tests/fixtures/`.
-- Recibos de confianza: el bundle del panel se reconstruye con el botón de descarga del recibo, que lo exporta en ZIP por el mismo endpoint que usa el panel alojado. El botón dice sin rodeos qué es esa exportación: prueba de integridad del agente, no evidencia de disputa.
-
-### 2.1.0
-
-- Rebrand: las clases internas, las claves de opciones y las rutas REST pasan de `Amcp_`/`amcp_` a `Trusteed_`/`trusteed_`. Las instalaciones existentes siguen funcionando. Las opciones legacy `amcp_{key}` se siguen leyendo como respaldo, las rutas REST legacy se mantienen registradas junto a las nuevas y el prefijo de valores cifrados legacy se sigue descifrando.
-- Corrección: el payload HITL de R043 ahora se propaga de punta a punta, para que un BLOCK pueda mostrar una pausa de intervención humana en vez de un bloqueo duro que pierde la intención del comprador.
-- Corrección crítica: el bundle compilado del SPA de administración (`assets/admin-spa/`) faltaba en el paquete distribuido. El panel de administración de Trusteed mostraba un error de «bundle no compilado» en todas las instalaciones. Ahora el bundle se incluye correctamente.
-- Endurecimiento en webhooks de facturación, aplicación de checkout, sincronización de catálogo y señales de carrito.
-
-### 2.0.2
-
-Corrección de aplicación de reglas en checkout. Las reglas del comerciante (monto máximo, países bloqueados, horarios comerciales) se saltaban por completo en checkouts orgánicos sin agente. Ahora aplican a todos los checkouts. Se agregó un evaluador de válvula de seguridad offline que aplica estas reglas localmente cuando la API remota de reglas no está disponible.
-
-### 2.0.1
-
-Corrección crítica de activación y seguridad (auditoría de Codex). Corrige un cambio de nombre a medias `AGENTICMCP_*` → `TRUSTEED_*` que impedía la activación en 2.0.0. `create_cart` ahora reenvía el token JWS del agente para que se ejecute la verificación R002. El cliente REST valida el host base de la API contra una lista blanca exacta.
-
-### 2.0.0
-
-Sprint de seguridad y fiabilidad. Desconectar pasa a ser un proceso en dos fases con token de confirmación. Reconectar exige prueba de propiedad del dominio (`/.well-known/amcp-verify.txt`). `create_cart` tiene un endpoint real de puente de carrito. El webhook de eventos de agente reintenta con backoff exponencial. También hay endurecimiento SSRF y valores por defecto de aplicación fail-closed.
+Historial completo de todas las versiones (en inglés): [CHANGELOG.md](CHANGELOG.md).
 
 ## Soporte
 

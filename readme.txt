@@ -149,6 +149,8 @@ Investigating the report surfaced something it did not flag: an OAuth scope (mcp
 
 == Changelog ==
 
+Full history: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
 = 2.5.16 =
 * Changed: branding cleanup. The admin notice, the Composer metadata and the User-Agent header now use the Trusteed name.
 
