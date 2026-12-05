@@ -408,3 +408,69 @@ if (!class_exists('Amcp_Test_Wpdb')) {
     }
     $GLOBALS['wpdb'] = new Amcp_Test_Wpdb();
 }
+
+// `wp_verify_nonce` canónico y compartido: lo usan WebmcpCheckoutEndpointTest (acción propia, y comprueba qué
+// acciones se verificaron) y CatalogSyncAjaxHandlerTest (nonce del botón de sincronizar). Vivir aquí evita que el
+// primero que se cargue pise la semántica del otro.
+if (!function_exists('wp_verify_nonce')) {
+    function wp_verify_nonce($nonce, $action)
+    {
+        if ('agenticmcp_sync_nonce' === $action) {
+            return 'nonce-bueno' === $nonce ? 1 : false;
+        }
+        if ('trusteed_failure_mode_save' === $action) {
+            return 'good-nonce' === $nonce ? 1 : false;
+        }
+        $GLOBALS['trusteed_test_nonce_actions'][] = $action;
+        return $nonce === 'good-nonce' && $action === 'woocommerce-trusteed-webmcp-checkout' ? 1 : false;
+    }
+}
+
+// Logger de WooCommerce. Cada registro se guarda en Stub_WC_Logger::$records y, además, se reenvía a error_log()
+// (sólo en tests) para que las suites que capturan el log vía ini_set('error_log') sigan viendo la línea ya
+// depurada por Trusteed_Logger. `$mode` permite simular un logger roto o ausente.
+if (!class_exists('Stub_WC_Logger')) {
+    final class Stub_WC_Logger
+    {
+        /** @var array<int,array{level:string,message:string,context:array}> */
+        public static array $records = [];
+        /** 'ok' | 'null' | 'throw' */
+        public static string $mode = 'ok';
+
+        public function log($level, $message, $context = []): void
+        {
+            self::$records[] = ['level' => (string) $level, 'message' => (string) $message, 'context' => (array) $context];
+            error_log('[' . $level . '] ' . $message);
+        }
+    }
+}
+
+if (!function_exists('wc_get_logger')) {
+    function wc_get_logger()
+    {
+        if ('throw' === Stub_WC_Logger::$mode) {
+            throw new \RuntimeException('logger exploded');
+        }
+        return 'null' === Stub_WC_Logger::$mode ? null : new Stub_WC_Logger();
+    }
+}
+
+if (!function_exists('sanitize_key')) {
+    function sanitize_key($key): string
+    {
+        return is_scalar($key) ? preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $key)) : '';
+    }
+}
+
+if (!function_exists('map_deep')) {
+    function map_deep($value, $callback)
+    {
+        if (is_array($value)) {
+            foreach ($value as $k => $v) {
+                $value[$k] = map_deep($v, $callback);
+            }
+            return $value;
+        }
+        return is_scalar($value) ? call_user_func($callback, $value) : $value;
+    }
+}

@@ -209,15 +209,15 @@ class Trusteed_Agent_Event_Webhook {
 				)
 			);
 			if ( is_wp_error( $response ) ) {
-				error_log( '[trusteed.order_completed] transport error: ' . $response->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::error( '[trusteed.order_completed] transport error: ' . $response->get_error_message() );
 				return;
 			}
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			if ( $code >= 400 ) {
-				error_log( '[trusteed.order_completed] rejected: HTTP ' . $code ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::error( '[trusteed.order_completed] rejected: HTTP ' . $code );
 			}
 		} catch ( \Throwable $e ) {
-			error_log( '[trusteed.order_completed] exception: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[trusteed.order_completed] exception: ' . get_class( $e ) );
 		}
 	}
 
@@ -308,7 +308,7 @@ class Trusteed_Agent_Event_Webhook {
 	 * Emit a synthetic `enforcement_indeterminate` event when the evaluator
 	 * call returns INDETERMINATE (network error / 5xx / bad response). Allows
 	 * ops to alert on backend Prometheus counter `enforcement_api_fail_total`
-	 * instead of grepping plugin error_log entries.
+	 * instead of grepping plugin log entries.
 	 *
 	 * Carries no order_id — uses synthetic ref `indeterminate_<ts>` so the
 	 * event-stream validator accepts the payload.
@@ -437,7 +437,7 @@ class Trusteed_Agent_Event_Webhook {
 			// F5.S3 — fail-closed: log + set admin-notice flag. NOT a fatal
 			// error to avoid crashing WP admin during refund/cancel; the
 			// merchant must reconnect to restore the enforcement_hmac_secret.
-			error_log( '[amcp.agent_event] fail-closed: enforcement_hmac_secret missing — dispatch aborted' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.agent_event] fail-closed: enforcement_hmac_secret missing — dispatch aborted' );
 			if ( function_exists( 'update_option' ) ) {
 				update_option( self::NOTICE_OPTION_HMAC_MISSING, 1, false );
 			}
@@ -484,7 +484,7 @@ class Trusteed_Agent_Event_Webhook {
 		// We intentionally keep this guard as a defense against config drift
 		// (e.g. operator sets WP_HTTP_BLOCK_EXTERNAL and forgets to whitelist).
 		if ( is_wp_error( $response ) ) {
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf(
 				'[amcp.agent_event] transport error (attempt=%d): %s',
 				$attempt,
 				$response->get_error_message()
@@ -500,7 +500,7 @@ class Trusteed_Agent_Event_Webhook {
 		}
 
 		if ( $http_code >= 500 ) {
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::warning( sprintf(
 				'[amcp.agent_event] HTTP %d retry-able (attempt=%d)',
 				$http_code,
 				$attempt
@@ -510,7 +510,7 @@ class Trusteed_Agent_Event_Webhook {
 		}
 
 		// 4xx → bug nuestro/auth/validation; no retry, just surface.
-		error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		Trusteed_Logger::error( sprintf(
 			'[amcp.agent_event] HTTP %d non-retryable (attempt=%d)',
 			$http_code,
 			$attempt
@@ -550,7 +550,7 @@ class Trusteed_Agent_Event_Webhook {
 		// F6.PHP1 / CR1 — size cap guard FIRST: never schedule oversize payloads.
 		$body_size = strlen( $raw_body );
 		if ( $body_size > self::MAX_RETRY_BODY_SIZE ) {
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf(
 				'[amcp.agent_event_retry] body size %d exceeds %d, skip retry (reason=%s)',
 				$body_size,
 				self::MAX_RETRY_BODY_SIZE,
@@ -564,7 +564,7 @@ class Trusteed_Agent_Event_Webhook {
 		// already equals MAX_RETRY_ATTEMPTS+1=4, all retries have run.
 		$next_attempt = $completed_attempt + 1;
 		if ( $completed_attempt >= self::MAX_RETRY_ATTEMPTS + 1 ) {
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::warning( sprintf(
 				'[amcp.agent_event] retry budget exhausted (max=%d, reason=%s)',
 				self::MAX_RETRY_ATTEMPTS,
 				$reason
@@ -614,19 +614,19 @@ class Trusteed_Agent_Event_Webhook {
 		// using the merchant's credentials.
 
 		if ( ! is_array( $payload ) || ! isset( $payload['body'] ) || ! is_string( $payload['body'] ) ) {
-			error_log( '[amcp.agent_event_retry] payload validation failed: malformed envelope' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.agent_event_retry] payload validation failed: malformed envelope' );
 			return;
 		}
 
 		// attempt must be an int ≥ 1. Use absint() to reject negatives that
 		// could underflow downstream backoff math.
 		if ( ! isset( $payload['attempt'] ) || ! is_int( $payload['attempt'] ) ) {
-			error_log( '[amcp.agent_event_retry] payload validation failed: attempt missing or not int' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.agent_event_retry] payload validation failed: attempt missing or not int' );
 			return;
 		}
 		$attempt = absint( $payload['attempt'] );
 		if ( $attempt < 1 ) {
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf(
 				'[amcp.agent_event_retry] payload validation failed: attempt %d below 1',
 				$attempt
 			) );
@@ -637,7 +637,7 @@ class Trusteed_Agent_Event_Webhook {
 		// budget. Separate branch + distinct log line so ops can tell "max
 		// attempts" apart from "validation failed".
 		if ( $attempt > self::MAX_RETRY_ATTEMPTS ) {
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf(
 				'[amcp.agent_event_retry] max attempts reached; dropping (attempt=%d, max=%d)',
 				$attempt,
 				self::MAX_RETRY_ATTEMPTS
@@ -650,7 +650,7 @@ class Trusteed_Agent_Event_Webhook {
 		// Body size sanity (defence-in-depth — schedule_retry already capped
 		// it before insertion, but cron rows can outlive code deploys).
 		if ( strlen( $raw_body ) > self::MAX_RETRY_BODY_SIZE ) {
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf(
 				'[amcp.agent_event_retry] payload validation failed: body size %d exceeds %d',
 				strlen( $raw_body ),
 				self::MAX_RETRY_BODY_SIZE
@@ -662,7 +662,7 @@ class Trusteed_Agent_Event_Webhook {
 		// match the strict envelope our own emitters produce.
 		$decoded = json_decode( $raw_body, true );
 		if ( ! is_array( $decoded ) || JSON_ERROR_NONE !== json_last_error() ) {
-			error_log( '[amcp.agent_event_retry] payload validation failed: body is not valid JSON object' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.agent_event_retry] payload validation failed: body is not valid JSON object' );
 			return;
 		}
 
@@ -671,14 +671,14 @@ class Trusteed_Agent_Event_Webhook {
 		// telemetry land on the wrong account.
 		if ( ! isset( $decoded['merchantId'] ) || ! is_string( $decoded['merchantId'] )
 			|| $decoded['merchantId'] !== $this->merchant_id ) {
-			error_log( '[amcp.agent_event_retry] payload validation failed: merchantId mismatch' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.agent_event_retry] payload validation failed: merchantId mismatch' );
 			return;
 		}
 
 		// installationId must equal our own. Same threat model as merchantId.
 		if ( ! isset( $decoded['installationId'] ) || ! is_string( $decoded['installationId'] )
 			|| $decoded['installationId'] !== $this->installation_id ) {
-			error_log( '[amcp.agent_event_retry] payload validation failed: installationId mismatch' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.agent_event_retry] payload validation failed: installationId mismatch' );
 			return;
 		}
 
@@ -689,7 +689,7 @@ class Trusteed_Agent_Event_Webhook {
 			$kind_for_log = ( isset( $decoded['kind'] ) && is_string( $decoded['kind'] ) )
 				? substr( $decoded['kind'], 0, 32 )
 				: '<missing>';
-			error_log( sprintf( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf(
 				'[amcp.agent_event_retry] payload validation failed: disallowed kind=%s',
 				$kind_for_log
 			) );

@@ -137,7 +137,7 @@ class Trusteed_Stripe_Sync_Routes {
 		}
 		$result = $this->sync_service()->sync( $new_value );
 		if ( ! $result['ok'] ) {
-			error_log( '[amcp] stripe_sync failed: ' . $result['code'] . ( isset( $result['reason'] ) ? ' (' . $result['reason'] . ')' : '' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] stripe_sync failed: ' . $result['code'] . ( isset( $result['reason'] ) ? ' (' . $result['reason'] . ')' : '' ) );
 		}
 	}
 }

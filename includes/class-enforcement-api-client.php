@@ -370,21 +370,21 @@ class Trusteed_Enforcement_Api_Client {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			error_log( '[amcp] enforcement evaluate network error: ' . $response->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] enforcement evaluate network error: ' . $response->get_error_message() );
 			return new Trusteed_Eval_Result( Trusteed_Eval_Outcome::INDETERMINATE, 'network_error' );
 		}
 
 		$status = (int) wp_remote_retrieve_response_code( $response );
 
 		if ( $status >= 500 ) {
-			error_log( '[amcp] enforcement evaluate HTTP ' . $status ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] enforcement evaluate HTTP ' . $status );
 			return new Trusteed_Eval_Result( Trusteed_Eval_Outcome::INDETERMINATE, 'http_5xx', $status );
 		}
 
 		if ( 200 !== $status ) {
 			// 4xx — backend rejected payload. Treat as INDETERMINATE (config bug),
 			// not as ALLOW, so ENFORCE mode surfaces it instead of silently passing.
-			error_log( '[amcp] enforcement evaluate unexpected HTTP ' . $status ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] enforcement evaluate unexpected HTTP ' . $status );
 			$this->record_4xx_rate();
 			return new Trusteed_Eval_Result( Trusteed_Eval_Outcome::INDETERMINATE, 'http_4xx', $status );
 		}
@@ -489,7 +489,7 @@ class Trusteed_Enforcement_Api_Client {
 	 * and, when they exceed the threshold, set a 24h admin-notice transient
 	 * so the merchant sees that their plugin is misconfigured (bad
 	 * installationId / merchantId / hmac_secret) instead of relying on ops
-	 * spotting it in error_log.
+	 * spotting it in the logs.
 	 *
 	 * Best-effort: failures to read/write transients are swallowed so the
 	 * evaluate hot path is never affected.
@@ -535,7 +535,7 @@ class Trusteed_Enforcement_Api_Client {
 	 */
 	private function build_signature( string $raw_body ): string {
 		if ( empty( $this->hmac_secret ) ) {
-			error_log( '[amcp.enforcement_api] fail-closed: enforcement_hmac_secret missing' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.enforcement_api] fail-closed: enforcement_hmac_secret missing' );
 			if ( function_exists( 'update_option' ) ) {
 				update_option( Trusteed_Agent_Event_Webhook::NOTICE_OPTION_HMAC_MISSING, 1, false );
 			}

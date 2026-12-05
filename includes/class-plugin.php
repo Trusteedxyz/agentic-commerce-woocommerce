@@ -287,6 +287,7 @@ class Trusteed_Plugin {
 	private function define_hooks() {
 		// Admin menu for plugin settings.
 		add_action( 'admin_menu', array( $this->settings, 'register_menu' ) );
+		add_action( 'admin_head', array( $this->settings, 'hide_menu_entry' ) );
 
 		// Token del reto de dominio al reconectar (`/.well-known/amcp-verify.txt`).
 		Trusteed_Domain_Challenge::register();
@@ -367,7 +368,7 @@ class Trusteed_Plugin {
 			return $normalized;
 		}
 
-		error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		Trusteed_Logger::error(
 			sprintf(
 				'[amcp.config_drift] trusteed_failure_mode has invalid value %s — falling back to enforce',
 				wp_json_encode( $raw )

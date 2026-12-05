@@ -173,9 +173,13 @@ final class Trusteed_Test_Woo_Port
         unset($this->orders[$order_id]);
     }
 
-    public function complete_payment(int $order_id, string $payment_reference, string $payment_method = ''): void
+    /** @var array<int,array<string,string>|null> */
+    public array $approvals = [];
+
+    public function complete_payment(int $order_id, string $payment_reference, string $payment_method = '', ?array $approval = null): void
     {
         $this->calls[] = 'complete';
+        $this->approvals[$order_id] = $approval;
         $this->orders[$order_id]['payment_method'] = $payment_method;
         $this->orders[$order_id]['is_paid']        = true;
         $this->orders[$order_id]['status']         = 'processing';

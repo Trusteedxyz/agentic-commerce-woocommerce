@@ -128,12 +128,12 @@ class Trusteed_Token_Broker {
 	 * @param string $url URL to validate.
 	 * @return bool True if the host is in the allowlist and the scheme is https.
 	 */
-	private function is_allowed_api_url( string $url ): bool {
+	public static function is_allowed_api_url( string $url ): bool {
 		$host   = (string) wp_parse_url( $url, PHP_URL_HOST );
 		$scheme = (string) wp_parse_url( $url, PHP_URL_SCHEME );
 
 		// Production: must be HTTPS + known Trusteed host.
-		if ( 'https' === $scheme && is_string( $host ) && in_array( $host, self::ALLOWED_API_HOSTS, true ) ) {
+		if ( 'https' === $scheme && in_array( $host, self::ALLOWED_API_HOSTS, true ) ) {
 			return true;
 		}
 
@@ -265,9 +265,8 @@ class Trusteed_Token_Broker {
 		// S039-SEC-006: validate the API base URL against the allowlist before
 		// sending the S2S secret. Misconfigured or tampered options could otherwise
 		// exfiltrate the secret to an attacker-controlled host.
-		if ( ! $this->is_allowed_api_url( $this->api_base_url ) ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions
-			error_log( '[amcp] S039-SEC-006: rejected API base URL (not in allowlist): ' . $this->api_base_url );
+		if ( ! self::is_allowed_api_url( $this->api_base_url ) ) {
+			Trusteed_Logger::error( '[amcp] S039-SEC-006: rejected API base URL (not in allowlist)' );
 			return new \WP_Error(
 				'configuration_error',
 				__( 'The API URL is not in the allowed hosts list.', 'trusteed-for-woocommerce' ),
@@ -285,7 +284,7 @@ class Trusteed_Token_Broker {
 				'headers' => array(
 					'Content-Type'      => 'application/json',
 					'X-Embed-Wp-Secret' => $embed_secret,
-					'User-Agent'        => 'AgenticMCPStores-WP/' . $this->plugin_version,
+					'User-Agent'        => 'Trusteed-WP/' . $this->plugin_version,
 				),
 				'body'    => wp_json_encode(
 					array(
@@ -298,7 +297,7 @@ class Trusteed_Token_Broker {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			error_log( '[amcp] Token broker API error: ' . $response->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] Token broker API error: ' . $response->get_error_message() );
 			return new \WP_Error(
 				'api_unavailable',
 				__( 'Could not connect to the Trusteed API.', 'trusteed-for-woocommerce' ),
@@ -311,7 +310,7 @@ class Trusteed_Token_Broker {
 		$body        = json_decode( $raw_body, true );
 
 		if ( 200 !== $status_code || ! is_array( $body ) || empty( $body['token'] ) ) {
-			error_log( '[amcp] Token broker unexpected response: HTTP ' . $status_code ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] Token broker unexpected response: HTTP ' . $status_code );
 			return new \WP_Error(
 				'token_issue_failed',
 				__( 'Error issuing the session token.', 'trusteed-for-woocommerce' ),

@@ -271,13 +271,13 @@ class Trusteed_Catalog_Sync {
 
 			if ( is_wp_error( $response ) ) {
 				$total_errors++;
-				error_log( sprintf( '[amcp.catalog_sync] sync_full_catalog WP_Error page=%d: %s', $page, $response->get_error_message() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog WP_Error page=%d: %s', $page, $response->get_error_message() ) );
 			} else {
 				$status_code = isset( $response['status'] ) ? absint( $response['status'] ) : 0;
 
 				if ( $status_code >= 400 || $status_code < 200 ) {
 					$total_errors++;
-					error_log( sprintf( '[amcp.catalog_sync] sync_full_catalog HTTP %d page=%d batch_size=%d', $status_code, $page, count( $payloads ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+					Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog HTTP %d page=%d batch_size=%d', $status_code, $page, count( $payloads ) ) );
 				} else {
 					$total_synced += count( $payloads );
 
@@ -341,11 +341,17 @@ class Trusteed_Catalog_Sync {
 	 * @return void
 	 */
 	public function ajax_sync_catalog() {
-		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce(
-			sanitize_text_field( wp_unslash( $_POST['nonce'] ) ),
-			'agenticmcp_sync_nonce'
-		) ) {
+		// El JS de la página de ajustes manda el nonce como `_ajax_nonce` (convención de WordPress);
+		// `nonce` se sigue aceptando por compatibilidad. Antes solo se leía `nonce` y el botón nunca
+		// llegaba a sincronizar (P1 de A1, 2026-11-23).
+		$raw_nonce = '';
+		if ( isset( $_POST['_ajax_nonce'] ) ) {
+			$raw_nonce = sanitize_text_field( wp_unslash( $_POST['_ajax_nonce'] ) );
+		} elseif ( isset( $_POST['nonce'] ) ) {
+			$raw_nonce = sanitize_text_field( wp_unslash( $_POST['nonce'] ) );
+		}
+
+		if ( '' === $raw_nonce || ! wp_verify_nonce( $raw_nonce, 'agenticmcp_sync_nonce' ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'Invalid security token.', 'trusteed-for-woocommerce' ) ),
 				403
@@ -363,8 +369,39 @@ class Trusteed_Catalog_Sync {
 		}
 
 		$results = $this->sync_full_catalog();
+		$synced  = isset( $results['total_synced'] ) ? (int) $results['total_synced'] : 0;
+		$errors  = isset( $results['total_errors'] ) ? (int) $results['total_errors'] : 0;
 
-		wp_send_json_success( $results );
+		// El mensaje dice lo que pasó: la tienda pulsa el botón para saber si su catálogo llegó.
+		if ( $errors > 0 ) {
+			// Sin código HTTP de error: el JS solo muestra el mensaje cuando la petición HTTP va bien.
+			wp_send_json_error(
+				array_merge(
+					$results,
+					array(
+						'message' => sprintf(
+							/* translators: 1: number of failed requests, 2: number of products sent. */
+							__( 'The sync finished with errors: %1$d request(s) failed and %2$d product(s) were sent. See the PHP error log for details.', 'trusteed-for-woocommerce' ),
+							$errors,
+							$synced
+						),
+					)
+				)
+			);
+			return;
+		}
+
+		if ( 0 === $synced ) {
+			$message = __( 'There are no published products to sync.', 'trusteed-for-woocommerce' );
+		} else {
+			$message = sprintf(
+				/* translators: %d: number of products. */
+				__( '%d product(s) synced to Trusteed.', 'trusteed-for-woocommerce' ),
+				$synced
+			);
+		}
+
+		wp_send_json_success( array_merge( $results, array( 'message' => $message ) ) );
 	}
 
 	/**
@@ -385,19 +422,19 @@ class Trusteed_Catalog_Sync {
 	 */
 	private function log_sync_outcome( $context, $entity_id, $response ) {
 		if ( is_wp_error( $response ) ) {
-			error_log( sprintf( '[amcp.catalog_sync] %s WP_Error entity=%d code=%s message=%s', $context, absint( $entity_id ), $response->get_error_code(), $response->get_error_message() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] %s WP_Error entity=%d code=%s message=%s', $context, absint( $entity_id ), $response->get_error_code(), $response->get_error_message() ) );
 			return;
 		}
 
 		if ( ! is_array( $response ) ) {
-			error_log( sprintf( '[amcp.catalog_sync] %s unexpected response type entity=%d', $context, absint( $entity_id ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] %s unexpected response type entity=%d', $context, absint( $entity_id ) ) );
 			return;
 		}
 
 		$status_code = isset( $response['status'] ) ? absint( $response['status'] ) : 0;
 
 		if ( $status_code < 200 || $status_code >= 400 ) {
-			error_log( sprintf( '[amcp.catalog_sync] %s HTTP %d entity=%d', $context, $status_code, absint( $entity_id ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] %s HTTP %d entity=%d', $context, $status_code, absint( $entity_id ) ) );
 		}
 	}
 

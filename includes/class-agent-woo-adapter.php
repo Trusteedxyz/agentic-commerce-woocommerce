@@ -301,9 +301,10 @@ final class Trusteed_Agent_Woo_Adapter {
 	 * @param int    $order_id          Pedido.
 	 * @param string $payment_reference PaymentIntent (pi_…) o, con `paypal`, captureId de PayPal.
 	 * @param string $payment_method    '' (Stripe, como siempre) o 'paypal'.
+	 * @param array<string,string>|null $approval Aprobación registrada ya validada (AB4): deja una nota privada en el pedido.
 	 * @return void
 	 */
-	public function complete_payment( int $order_id, string $payment_reference, string $payment_method = '' ): void {
+	public function complete_payment( int $order_id, string $payment_reference, string $payment_method = '', ?array $approval = null ): void {
 		$order = wc_get_order( $order_id );
 		if ( ! ( $order instanceof WC_Order ) ) {
 			return;
@@ -319,6 +320,33 @@ final class Trusteed_Agent_Woo_Adapter {
 		$order->save();
 		// Descuenta stock (hook wc_maybe_reduce_stock_levels) y pasa a processing/completed.
 		$order->payment_complete( $payment_reference );
+		$this->add_context_note( $order, $approval );
+	}
+
+	/**
+	 * AB4: nota privada con el contexto de la compra para el equipo de pedidos. Nunca lanza ni toca el cobro: el pedido ya
+	 * está pagado y un fallo de la nota no puede deshacerlo.
+	 *
+	 * @param WC_Order                  $order    Pedido.
+	 * @param array<string,string>|null $approval Aprobación validada o null (= sin nota).
+	 * @return void
+	 */
+	private function add_context_note( WC_Order $order, ?array $approval ): void {
+		if ( null === $approval ) {
+			return;
+		}
+		try {
+			require_once __DIR__ . '/class-agent-order-note.php';
+			// Fecha y hora en la zona horaria DE LA TIENDA, con el formato del propio sitio (quien tramita pedidos piensa en su hora).
+			$dt   = function_exists( 'wc_string_to_datetime' ) ? wc_string_to_datetime( $approval['approved_at'] ) : null;
+			$when = $dt instanceof WC_DateTime
+				? wc_format_datetime( $dt, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) )
+				: $approval['approved_at'];
+			$order->add_order_note( Trusteed_Agent_Order_Note::build( $approval, $when ), 0, false );
+		} catch ( \Throwable $e ) {
+			// La nota es contexto, no parte del cobro.
+			Trusteed_Logger::error( '[trusteed] agent order note failed: ' . get_class( $e ) );
+		}
 	}
 
 	/**

@@ -107,12 +107,30 @@ class Trusteed_Capabilities_Reporter {
 	);
 
 	/**
-	 * Huella estable de lo que se reportaría: cambia con la versión o la lista.
+	 * H2 (plan 2026-11-30) — ¿tiene el comercio activado el interruptor de
+	 * pedidos nativos de agente? Lee la MISMA opción que
+	 * `Trusteed_Agent_Orders_Endpoint::is_enabled()`, sin duplicar el nombre a
+	 * mano: si esa clase aún no está cargada (orden de boot distinto al de
+	 * producción, p. ej. en pruebas aisladas), se trata como apagado.
+	 *
+	 * @return bool
+	 */
+	public static function agent_orders_enabled(): bool {
+		if ( ! class_exists( 'Trusteed_Agent_Orders_Endpoint' ) ) {
+			return false;
+		}
+		return 'yes' === get_option( Trusteed_Agent_Orders_Endpoint::OPTION_ENABLED, 'no' );
+	}
+
+	/**
+	 * Huella estable de lo que se reportaría: cambia con la versión, la lista
+	 * de señales o el interruptor de pedidos de agente.
 	 */
 	public static function fingerprint( string $version ): string {
 		$signals = self::server_signals();
 		sort( $signals, SORT_STRING );
-		return hash( 'sha256', $version . '|' . implode( ',', $signals ) );
+		$flag = self::agent_orders_enabled() ? '1' : '0';
+		return hash( 'sha256', $version . '|' . implode( ',', $signals ) . '|orders:' . $flag );
 	}
 
 	/**
@@ -124,7 +142,7 @@ class Trusteed_Capabilities_Reporter {
 		add_action( self::HOOK_DAILY, array( self::class, 'report_now' ) );
 		add_action( self::HOOK_DEFERRED, array( self::class, 'report_now' ) );
 		// Al guardar credenciales/ajustes: reenvío diferido (no bloquea la petición).
-		foreach ( array( 'trusteed_enforcement_hmac_secret', 'trusteed_enforcement_installation_id', 'trusteed_api_base_url' ) as $opt ) {
+		foreach ( array( 'trusteed_enforcement_hmac_secret', 'trusteed_enforcement_installation_id', 'trusteed_api_base_url', 'trusteed_agent_orders_enabled' ) as $opt ) {
 			add_action( 'update_option_' . $opt, array( self::class, 'schedule_deferred' ) );
 			add_action( 'add_option_' . $opt, array( self::class, 'schedule_deferred' ) );
 		}
@@ -188,11 +206,12 @@ class Trusteed_Capabilities_Reporter {
 			}
 
 			$body              = array(
-				'installationId'  => $installation_id,
-				'merchantId'      => $merchant_id,
-				'platform'        => 'WOOCOMMERCE',
-				'pluginVersion'   => $version,
-				'signalsProvided' => self::server_signals(),
+				'installationId'     => $installation_id,
+				'merchantId'         => $merchant_id,
+				'platform'           => 'WOOCOMMERCE',
+				'pluginVersion'      => $version,
+				'signalsProvided'    => self::server_signals(),
+				'agentOrdersEnabled' => self::agent_orders_enabled(),
 			);
 			$body['signature'] = self::sign( $body, $secret );
 
@@ -206,19 +225,19 @@ class Trusteed_Capabilities_Reporter {
 			);
 
 			if ( is_wp_error( $response ) ) {
-				error_log( '[spec-048 4.9] capabilities report failed: ' . $response->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::error( '[spec-048 4.9] capabilities report failed: ' . $response->get_error_message() );
 				return false;
 			}
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			if ( $code < 200 || $code >= 300 ) { // Server answers 202; any 2xx means accepted.
-				error_log( '[spec-048 4.9] capabilities report rejected: HTTP ' . $code ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::error( '[spec-048 4.9] capabilities report rejected: HTTP ' . $code );
 				return false;
 			}
 			update_option( self::OPTION_REPORTED_FINGERPRINT, self::fingerprint( $version ), false );
 			delete_transient( self::TRANSIENT_BACKOFF );
 			return true;
 		} catch ( \Throwable $e ) {
-			error_log( '[spec-048 4.9] capabilities reporter exception: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[spec-048 4.9] capabilities reporter exception: ' . get_class( $e ) );
 			return false;
 		}
 	}

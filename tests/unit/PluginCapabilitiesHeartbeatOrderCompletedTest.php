@@ -142,6 +142,50 @@ final class PluginCapabilitiesHeartbeatOrderCompletedTest extends TestCase
         $this->assertSame(0, $GLOBALS['__amcp_wp_remote_post_calls']);
     }
 
+    /**
+     * H2 (plan 2026-11-30) — el servidor exige saber de antemano si el
+     * comercio activó los pedidos nativos de agente, para no descubrirlo por
+     * un 404 en `/orders`.
+     */
+    public function test_report_includes_agent_orders_enabled_flag(): void
+    {
+        $this->configure();
+        Trusteed_Capabilities_Reporter::report_now();
+        $body = json_decode($GLOBALS['__amcp_wp_remote_post_last_args']['body'], true);
+        $this->assertArrayHasKey('agentOrdersEnabled', $body);
+        $this->assertFalse($body['agentOrdersEnabled']);
+    }
+
+    public function test_report_reflects_agent_orders_enabled_when_the_merchant_toggles_it_on(): void
+    {
+        require_once __DIR__ . '/../../includes/class-agent-order-note.php';
+        require_once __DIR__ . '/../../includes/class-agent-orders-endpoint.php';
+        $this->configure();
+        $GLOBALS['__amcp_options_store'][Trusteed_Agent_Orders_Endpoint::OPTION_ENABLED] = 'yes';
+        Trusteed_Capabilities_Reporter::report_now();
+        $body = json_decode($GLOBALS['__amcp_wp_remote_post_last_args']['body'], true);
+        $this->assertTrue($body['agentOrdersEnabled']);
+    }
+
+    /**
+     * Sin esto el comercio activa el interruptor y el servidor sigue dando
+     * 404 hasta el reenvío diario: el reporte "sin cambios" no distinguía
+     * sólo el interruptor de pedidos de agente del resto.
+     */
+    public function test_toggling_agent_orders_enabled_alone_changes_the_fingerprint(): void
+    {
+        require_once __DIR__ . '/../../includes/class-agent-order-note.php';
+        require_once __DIR__ . '/../../includes/class-agent-orders-endpoint.php';
+        $this->configure();
+        Trusteed_Capabilities_Reporter::maybe_report();
+        $this->assertSame(1, $GLOBALS['__amcp_wp_remote_post_calls']);
+        $GLOBALS['__amcp_options_store'][Trusteed_Agent_Orders_Endpoint::OPTION_ENABLED] = 'yes';
+        Trusteed_Capabilities_Reporter::maybe_report();
+        $this->assertSame(2, $GLOBALS['__amcp_wp_remote_post_calls']);
+        $body = json_decode($GLOBALS['__amcp_wp_remote_post_last_args']['body'], true);
+        $this->assertTrue($body['agentOrdersEnabled']);
+    }
+
     public function test_maybe_report_only_resends_when_fingerprint_changes(): void
     {
         $this->configure();

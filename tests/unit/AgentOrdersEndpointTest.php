@@ -437,6 +437,42 @@ final class AgentOrdersEndpointTest extends TestCase
         $this->assertSame('pi_3Abc', $this->port->orders[$id]['transaction_id']);
     }
 
+    // ── AB4: la aprobación registrada llega al puerto (y de ahí a la nota del pedido) ──────────────
+
+    public function test_paid_pasa_la_aprobacion_registrada_validada_al_puerto(): void
+    {
+        $id  = $this->createdOrderId();
+        $aprob = ['channel' => 'buyer_email_link', 'approved_at' => '2026-11-23T21:04:00.000Z', 'extra' => 'x'];
+        $res = $this->endpoint->handle_paid($this->signed($this->paidBody(['approval' => $aprob]), ['id' => (string) $id], self::NOW));
+        $this->assertSame(200, $res->get_status());
+        // Solo los dos campos conocidos: lo que sobre no pasa.
+        $this->assertSame(['channel' => 'buyer_email_link', 'approved_at' => '2026-11-23T21:04:00.000Z'], $this->port->approvals[$id]);
+    }
+
+    /** @dataProvider approvalsInvalidas */
+    public function test_paid_con_aprobacion_ausente_o_de_forma_erronea_cobra_igual_y_sin_nota($approval): void
+    {
+        $id   = $this->createdOrderId();
+        $body = $approval === '__ausente__' ? $this->paidBody() : $this->paidBody(['approval' => $approval]);
+        $res  = $this->endpoint->handle_paid($this->signed($body, ['id' => (string) $id], self::NOW));
+        $this->assertSame(200, $res->get_status());
+        $this->assertSame('processing', $this->port->orders[$id]['status']);
+        $this->assertNull($this->port->approvals[$id]);
+    }
+
+    public static function approvalsInvalidas(): array
+    {
+        return [
+            'ausente'          => ['__ausente__'],
+            'no es array'      => ['buyer_email_link'],
+            'sin fecha'        => [['channel' => 'buyer_email_link']],
+            'fecha ilegible'   => [['channel' => 'buyer_email_link', 'approved_at' => 'ayer']],
+            'canal con jerga'  => [['channel' => "x'; DROP", 'approved_at' => '2026-11-23T21:04:00Z']],
+            'canal vacío'      => [['channel' => '', 'approved_at' => '2026-11-23T21:04:00Z']],
+            'canal no cadena'  => [['channel' => ['a'], 'approved_at' => '2026-11-23T21:04:00Z']],
+        ];
+    }
+
     // ── verificación del cobro con el PSP (C-A3) ──────────────────────────────
 
     public function test_paid_with_unverified_reference_holds_for_review_and_does_not_complete(): void

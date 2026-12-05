@@ -4,7 +4,7 @@ Tags: ai, mcp, agentic-commerce, ai-agents, product-search, chatgpt, claude, ai-
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.11
+Stable tag: 2.5.16
 WC requires at least: 8.0
 WC tested up to: 11.0
 License: GPLv2 or later
@@ -148,6 +148,28 @@ The report's central claim is accurate: our OAuth dynamic client registration en
 Investigating the report surfaced something it did not flag: an OAuth scope (mcp:admin) was published across our discovery documents and offered on the consent screen, but no code enforced it — a token holding it carried the exact same privileges as mcp:read. That scope has been retired platform-wide. The fix lives in our private API and dashboard, not in this plugin, but we record the credit here as agreed with the reporter.
 
 == Changelog ==
+
+= 2.5.16 =
+* Changed: branding cleanup. The admin notice, the Composer metadata and the User-Agent header now use the Trusteed name.
+
+= 2.5.15 =
+* Changed: when an AI browser agent signs its visits to your store but not the final order request, the order now keeps the agent attribution. The verified result is remembered only on your server, inside the shopper's WooCommerce session, for 30 minutes and for that same cart; it never travels in a cookie or form field. A later forged signature removes it. The order record says whether the signature was checked on the order request itself or earlier in the session.
+
+= 2.5.14 =
+* Security: the values the plugin reads from a link, form or cookie are now unslashed and sanitized or verified before use. The public multi-product purchase link only accepts whole-number product ids and quantities (up to 999 per line) and ignores anything else. The agent identity values on the checkout address and form are sanitized before they are checked, and the password field of the connect form is read untouched, only after the nonce and permission checks. The returns page selector output is now escaped.
+* Changed: the plugin now writes its diagnostics to the WooCommerce logs (WooCommerce > Status > Logs, source "trusteed") instead of the server's PHP error log. Messages are cleaned before they are written: keys, tokens, authorization headers, passwords, e-mail addresses and web-address credentials are masked, and long messages are shortened. Debug messages are only written when WP_DEBUG is on.
+* Changed: two labels in the "My rules" panel now explain what the buyer's passkey is ("device sign-in").
+* Added: a new "Agent orders" setting (WooCommerce > Trusteed). It is off by default. When you turn it on, your store opens three protected connections so Trusteed can request shipping rates and create orders for AI agents. Turn it on if you want to receive orders placed by AI agents. When off, agents can still buy through your normal checkout.
+
+= 2.5.13 =
+* Added: when an AI assistant buys in your store through Trusteed, the order now gets a private note (only you and your team see it) with context: that an assistant made the purchase on the customer's behalf and when the approval was recorded, in your store's time. The note contains no personal data and does not change how the order is handled.
+
+= 2.5.12 =
+* Fixed: the Trusteed panel in your WordPress admin now talks to the Trusteed server your plugin is configured for (for example a staging server) instead of always contacting the production server. The address is only accepted if it is one of the official Trusteed hosts; anything else falls back to the default.
+* Fixed: the "Sync catalog now" button in the settings page now sends your products to Trusteed. Before, it only refreshed the connection and reported success while no product was sent. It now says how many products were synced, and if a request fails it says so instead of reporting success.
+* Fixed: when you connect with your email and password, your store now keeps its own name in Trusteed instead of being named after its web address.
+* Fixed: the "MCP Endpoint" field no longer shows empty after connecting. If the address that was saved is incomplete, the plugin completes it from your store's connection.
+* Fixed: the admin menu no longer shows two "Trusteed" entries. The connection page stays reachable from "Connect your store".
 
 = 2.5.11 =
 * Added: you can choose the page where your store explains returns and the right of withdrawal (in the Trusteed plugin settings). The plugin tells Trusteed its address, together with your terms page. If you choose none, nothing is sent.
@@ -340,7 +362,7 @@ Investigating the report surfaced something it did not flag: an OAuth scope (mcp
 * Security fix: an `iat` in the future is now rejected (30s clock skew tolerated). Combined with the max-age window it gave a sliding lifetime, so the token effectively never grew old.
 * Fixed: rule R036 (max line-item value) read its cap from `maxCents`, copied from R035. The canonical parameter is `maxCentsPerLine` — the only key the merchant panel accepts — so a merchant-configured cap never reached the check.
 * Fixed: the cross-language conformance test resolved its fixture through a development-only path and failed in the published repository.
-* Trust receipts: admin SPA bundle rebuilt with the receipt ZIP download button, which states plainly that the export is proof of agent integrity, not dispute evidence.
+* Trust receipts: admin SPA bundle rebuilt with the receipt ZIP download button, which states plainly that the export is a verifiable record of the signed operation context (it does not prove the agent's identity), not dispute evidence.
 
 = 2.1.0 =
 **Rebrand + admin panel fix.**

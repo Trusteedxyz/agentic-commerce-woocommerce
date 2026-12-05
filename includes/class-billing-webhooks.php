@@ -377,7 +377,7 @@ class Trusteed_Billing_Webhooks {
 		?>
 		<div class="notice notice-warning is-dismissible">
 			<p>
-				<strong><?php esc_html_e( 'AgenticMCPStores:', 'trusteed-for-woocommerce' ); ?></strong>
+				<strong><?php esc_html_e( 'Trusteed:', 'trusteed-for-woocommerce' ); ?></strong>
 				<?php
 				printf(
 					/* translators: 1: previous tier name, 2: link to pricing page */

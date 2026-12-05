@@ -18,6 +18,7 @@ if (!defined('ABSPATH')) {
 // guards, eliminating order-dependent cross-file stub collisions.
 require_once __DIR__ . '/wp-stubs.php';
 
+require_once __DIR__ . '/../../includes/class-logger.php';
 require_once __DIR__ . '/../../includes/class-token-verifier.php';
 require_once __DIR__ . '/../../includes/class-snapshot-client-woo.php';
 require_once __DIR__ . '/../../includes/class-disconnect.php';

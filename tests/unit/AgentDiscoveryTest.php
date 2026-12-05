@@ -10,10 +10,10 @@ final class AgentDiscoveryTest extends TestCase
 {
     public function test_llms_txt_points_to_the_mcp_and_warns_about_the_web_channel(): void
     {
-        $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://www.trusteed.xyz/xures/mcp');
+        $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://trusteed.xyz/xures/mcp');
 
         $this->assertStringStartsWith('# Xurés Demo', $txt);
-        $this->assertStringContainsString('MCP endpoint: https://www.trusteed.xyz/xures/mcp', $txt);
+        $this->assertStringContainsString('MCP endpoint: https://trusteed.xyz/xures/mcp', $txt);
         $this->assertStringContainsString('create_cart', $txt);
         $this->assertStringContainsString('no verifiable agent identity', $txt);
         $this->assertStringContainsString('may treat it as a human purchase', $txt);

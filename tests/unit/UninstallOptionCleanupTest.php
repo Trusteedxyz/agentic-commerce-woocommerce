@@ -47,6 +47,9 @@ final class UninstallOptionCleanupTest extends TestCase
         'woocommerce-ppcp-data-common',
         'woocommerce-ppcp-settings',
         'woocommerce_tax_display_shop',
+        // Formato de fecha y hora del sitio (WordPress): la nota privada del pedido (AB4) escribe la hora con él.
+        'date_format',
+        'time_format',
     ];
 
     protected function setUp(): void

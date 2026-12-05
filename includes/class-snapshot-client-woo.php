@@ -234,7 +234,7 @@ class Trusteed_Snapshot_Client_Woo {
 		// and gets the same classification as the expired one (`unavailable`, NOT
 		// `tampered`: the signature verified).
 		if ( self::payload_not_usable( $payload ) ) {
-			error_log( '[amcp] snapshot expired or without a readable validUntil' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] snapshot expired or without a readable validUntil' );
 			return array( 'status' => self::STATUS_UNAVAILABLE, 'payload' => null );
 		}
 
@@ -278,13 +278,13 @@ class Trusteed_Snapshot_Client_Woo {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			error_log( '[amcp] snapshot fetch error: ' . $response->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] snapshot fetch error: ' . $response->get_error_message() );
 			return $unavailable;
 		}
 
 		$status = (int) wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $status ) {
-			error_log( '[amcp] snapshot fetch HTTP ' . $status ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] snapshot fetch HTTP ' . $status );
 			return $unavailable;
 		}
 
@@ -292,7 +292,7 @@ class Trusteed_Snapshot_Client_Woo {
 		// whitespace/newlines before verifying.
 		$raw_body = (string) wp_remote_retrieve_body( $response );
 		if ( strlen( $raw_body ) > self::MAX_RESPONSE_BYTES ) {
-			error_log( '[amcp] snapshot response over the size cap' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] snapshot response over the size cap' );
 			return $unavailable; // Not something we would ever verify.
 		}
 		$jws_compact = trim( $raw_body );
@@ -322,7 +322,7 @@ class Trusteed_Snapshot_Client_Woo {
 			}
 		}
 		if ( self::STATUS_TAMPERED === $verdict['status'] ) {
-			error_log( '[amcp] snapshot JWS does not verify (tampered)' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp] snapshot JWS does not verify (tampered)' );
 		}
 		return $verdict;
 	}
@@ -545,7 +545,7 @@ class Trusteed_Snapshot_Client_Woo {
 			// the request fails 401 instead of being mistakenly accepted by a
 			// permissive verifier. We still return headers so wp_remote_get
 			// runs and the calling code's existing non-200 path triggers.
-			error_log( '[amcp.snapshot] fail-closed: enforcement_hmac_secret missing' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[amcp.snapshot] fail-closed: enforcement_hmac_secret missing' );
 			if ( function_exists( 'update_option' ) && class_exists( 'Trusteed_Agent_Event_Webhook' ) ) {
 				update_option( Trusteed_Agent_Event_Webhook::NOTICE_OPTION_HMAC_MISSING, 1, false );
 			}

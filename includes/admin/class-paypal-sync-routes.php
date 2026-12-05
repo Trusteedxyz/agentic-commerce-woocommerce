@@ -247,7 +247,7 @@ class Trusteed_PayPal_Sync_Routes {
 			return;
 		}
 		update_option( Trusteed_PayPal_Sync::OPTION_RETRY_AT, time(), false );
-		error_log( '[amcp] paypal_sync disconnect failed: ' . $result['code'] . ( isset( $result['reason'] ) ? ' (' . $result['reason'] . ')' : '' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		Trusteed_Logger::error( '[amcp] paypal_sync disconnect failed: ' . $result['code'] . ( isset( $result['reason'] ) ? ' (' . $result['reason'] . ')' : '' ) );
 	}
 
 	/**
@@ -278,6 +278,6 @@ class Trusteed_PayPal_Sync_Routes {
 			return;
 		}
 		update_option( Trusteed_PayPal_Sync::OPTION_RETRY_AT, time(), false );
-		error_log( '[amcp] paypal_sync failed: ' . $result['code'] . ( isset( $result['reason'] ) ? ' (' . $result['reason'] . ')' : '' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		Trusteed_Logger::error( '[amcp] paypal_sync failed: ' . $result['code'] . ( isset( $result['reason'] ) ? ' (' . $result['reason'] . ')' : '' ) );
 	}
 }

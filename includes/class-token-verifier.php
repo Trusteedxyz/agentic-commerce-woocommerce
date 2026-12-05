@@ -351,7 +351,7 @@ class Trusteed_Token_Verifier {
 		if ( '' === $did || ! is_array( $resolver ) ) {
 			return null;
 		}
-		if ( array() !== $resolver && array_is_list( $resolver ) ) {
+		if ( array() !== $resolver && self::is_list( $resolver ) ) {
 			$found = null;
 			foreach ( $resolver as $entry ) {
 				if ( ! self::is_json_object( $entry ) || ! isset( $entry['did'] ) || $entry['did'] !== $did ) {
@@ -371,7 +371,17 @@ class Trusteed_Token_Verifier {
 	 * @return bool
 	 */
 	private static function is_json_object( $value ): bool {
-		return is_array( $value ) && ( array() === $value || ! array_is_list( $value ) );
+		return is_array( $value ) && ( array() === $value || ! self::is_list( $value ) );
+	}
+
+	/**
+	 * array_is_list() replacement (PHP 8.1 / WP 6.5 only; the plugin supports PHP 7.4 and WP 6.0).
+	 *
+	 * @param array $value Array.
+	 * @return bool
+	 */
+	public static function is_list( array $value ): bool {
+		return array() === $value || array_keys( $value ) === range( 0, count( $value ) - 1 );
 	}
 
 	/**

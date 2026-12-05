@@ -182,11 +182,39 @@ class Trusteed_Checkout_Enforcer {
 
 	/** 2.5.2: JSON {status, provider, keyId} de la firma verificada en esta petición; '' si no hubo. */
 	public function browser_signature_meta(): string {
-		if ( null === $this->browser_result ) {
-			return '';
-		}
 		$r = $this->browser_result;
-		return (string) wp_json_encode( array( 'status' => $r['status'], 'provider' => $r['provider'], 'keyId' => $r['keyId'] ) );
+		// `error` (avería nuestra) cuenta como «sin resultado»: no debe perder una atribución válida de la sesión.
+		if ( null !== $r && 'error' !== $r['status'] ) {
+			$meta = array( 'status' => $r['status'], 'provider' => $r['provider'], 'keyId' => $r['keyId'], 'source' => Trusteed_Browser_Agent_Signature::SOURCE_ORDER_REQUEST );
+			return (string) wp_json_encode( $meta );
+		}
+		// 2.5.15: petición de envío sin firma ⇒ la verificada antes en ESTA sesión del servidor (si sigue vigente).
+		$s = null !== $this->browser_signature ? $this->browser_signature->session_attribution() : null;
+		if ( null === $s ) {
+			return null !== $r ? (string) wp_json_encode( array( 'status' => $r['status'], 'provider' => $r['provider'], 'keyId' => $r['keyId'], 'source' => Trusteed_Browser_Agent_Signature::SOURCE_ORDER_REQUEST ) ) : '';
+		}
+		return (string) wp_json_encode(
+			array(
+				'status'     => $s['status'],
+				'provider'   => $s['provider'],
+				'keyId'      => $s['keyId'],
+				'source'     => Trusteed_Browser_Agent_Signature::SOURCE_SESSION,
+				'verifiedAt' => $s['verifiedAt'],
+			)
+		);
+	}
+
+	/** 2.5.15: hook de navegación; sin cabeceras de firma no cuesta nada. */
+	public function capture_browser_signature(): void {
+		if ( null !== $this->browser_signature ) {
+			$this->browser_signature->capture( $_SERVER ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- se lee con el mismo tratamiento que resolve(): solo cabeceras de firma, reenviadas a la API.
+		}
+	}
+
+	public function forget_browser_signature(): void {
+		if ( null !== $this->browser_signature ) {
+			$this->browser_signature->forget();
+		}
 	}
 
 	/**
@@ -200,6 +228,11 @@ class Trusteed_Checkout_Enforcer {
 		// Capture agent_id from URL into WC session on any front-end page load.
 		// template_redirect fires after WC is fully initialized (including session).
 		add_action( 'template_redirect', array( $this, 'capture_agent_session_early' ), 1 );
+
+		// 2.5.15: una petición firmada de la tienda se verifica y se recuerda en la sesión del servidor.
+		add_action( 'template_redirect', array( $this, 'capture_browser_signature' ), 1 );
+		// Carrito vaciado (también tras crear el pedido) ⇒ la atribución guardada deja de valer.
+		add_action( 'woocommerce_cart_emptied', array( $this, 'forget_browser_signature' ) );
 
 		// Classic checkout template hook (shortcode path).
 		add_action( 'woocommerce_before_checkout_form', array( $this, 'capture_agent_session' ), 1 );
@@ -232,7 +265,13 @@ class Trusteed_Checkout_Enforcer {
 	 */
 	public function evaluate_order_for_agent_api( $order, ?string $agent_did = null, ?string $identity_level = null ): string {
 		$this->force_agentic          = true;
-		$this->trusted_agent_did      = ( null !== $agent_did && '' !== $agent_did ) ? $agent_did : null;
+		// Defensa en profundidad: un $agent_did que no es un DID (p.ej. un UUID
+		// de identidad de clave) nunca viaja como agentId a /v1/rules/evaluate
+		// — ahí ese campo EXIGE forma DID y lo rechaza con 400, que este método
+		// trataría como DECISION_UNAVAILABLE. Mismo patrón que la línea 297.
+		$this->trusted_agent_did      = ( null !== $agent_did && '' !== $agent_did && preg_match( Trusteed_Cart_Bridge::AGENT_DID_RE, $agent_did ) )
+			? $agent_did
+			: null;
 		$this->trusted_identity_level = ( null !== $identity_level && in_array( $identity_level, self::IDENTITY_LEVELS, true ) ) ? $identity_level : null;
 		try {
 			return $this->run_evaluation(
@@ -260,7 +299,7 @@ class Trusteed_Checkout_Enforcer {
 			return;
 		}
 		// Bail if neither the DID, the token nor the origin marker is in the URL.
-		if ( ! isset( $_GET[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] ) && ! isset( $_GET[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] ) && ! isset( $_GET[ Trusteed_Cart_Bridge::ORIGIN_PARAM ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! isset( $_GET[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] ) && ! isset( $_GET[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] ) && ! isset( $_GET[ Trusteed_Cart_Bridge::ORIGIN_PARAM ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checkout URL parameter set by the agent link; a nonce cannot exist there, the value is validated downstream.
 			return;
 		}
 		$this->capture_agent_session();
@@ -276,7 +315,7 @@ class Trusteed_Checkout_Enforcer {
 	public function capture_agent_session(): void {
 		// Marca de origen de nuestro MCP (Trusteed_Cart_Bridge::ORIGIN_PARAM).
 		// Añadirla a mano sólo endurece el trato (agente); ver la constante.
-		if ( isset( $_GET[ Trusteed_Cart_Bridge::ORIGIN_PARAM ] ) && WC()->session ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( isset( $_GET[ Trusteed_Cart_Bridge::ORIGIN_PARAM ] ) && WC()->session ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checkout URL parameter set by the agent link; a nonce cannot exist there, the value is validated downstream.
 			WC()->session->set( Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN, '1' );
 			WC()->session->save_data();
 		}
@@ -290,7 +329,7 @@ class Trusteed_Checkout_Enforcer {
 		// Task 16: `?param[]=x` llega como array; rawurldecode() lanzaba TypeError
 		// (500). Un valor que no es cadena es una señal de agente rota (DID ⇒
 		// marca de origen; token ⇒ token rechazado).
-		if ( isset( $_GET[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( isset( $_GET[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checkout URL parameter set by the agent link; a nonce cannot exist there, the value is validated downstream.
 			$raw = self::url_param( Trusteed_Cart_Bridge::AGENT_ID_PARAM );
 			if ( null === $raw ) {
 				WC()->session->set( Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN, '1' );
@@ -304,7 +343,7 @@ class Trusteed_Checkout_Enforcer {
 
 		// Token (2.3.6: también sin DID; el bridge puede emitirlo solo). Uno sin
 		// forma de JWS es un token inválido de agente, nunca «sin token».
-		if ( isset( $_GET[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( isset( $_GET[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checkout URL parameter set by the agent link; a nonce cannot exist there, the value is validated downstream.
 			$raw_token = self::url_param( Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM );
 			$accepted  = null === $raw_token
 				? array( 'token' => '', 'rejected' => true )
@@ -327,8 +366,16 @@ class Trusteed_Checkout_Enforcer {
 	 * @return string|null
 	 */
 	private static function url_param( string $name ): ?string {
-		$value = wp_unslash( $_GET[ $name ] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification
-		return is_string( $value ) ? sanitize_text_field( rawurldecode( $value ) ) : null;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the agent identity arrives on the shopper's checkout URL (a link built by the agent/MCP); a nonce cannot exist there. The value is only a declaration: it is validated (DID / JWS shape) and never trusted without a verified token.
+		if ( ! isset( $_GET[ $name ] ) ) {
+			return '';
+		}
+		if ( ! is_string( $_GET[ $name ] ) ) {
+			return null;
+		}
+		// Decode must come BEFORE sanitizing (sanitize_text_field strips %xx octets, which would corrupt an encoded DID); the result is sanitized.
+		return sanitize_text_field( rawurldecode( wp_unslash( $_GET[ $name ] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by the outer sanitize_text_field(); rawurldecode() has to run first.
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
 
 	/**
@@ -347,20 +394,25 @@ class Trusteed_Checkout_Enforcer {
 	public function enforce_rules_classic(): void {
 		// 2.3.6 (5b): el token del formulario es señal de agente (mismo campo que
 		// lee WC-AgenticTools); la atribución sólo sale de un token verificado.
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- runs inside `woocommerce_checkout_process`, after WooCommerce verified its own checkout nonce (`woocommerce-process-checkout-nonce`). The token is only a declaration: its JWS shape/length is validated by Trusteed_Agent_Identity::accept_token().
+		$posted_token = isset( $_POST[ Trusteed_Agent_Identity::REQUEST_TOKEN_FIELD ] ) && is_string( $_POST[ Trusteed_Agent_Identity::REQUEST_TOKEN_FIELD ] )
+			? sanitize_text_field( wp_unslash( $_POST[ Trusteed_Agent_Identity::REQUEST_TOKEN_FIELD ] ) )
+			: '';
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		$decision = $this->run_evaluation(
 			fn(): array => $this->get_order_context_from_post(),
-			array( $_POST[ Trusteed_Agent_Identity::REQUEST_TOKEN_FIELD ] ?? '' ) // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			array( $posted_token )
 		);
 
 		if ( self::DECISION_UNAVAILABLE === $decision ) {
-			throw new \Exception( esc_html__( 'Your order could not be verified right now. Please try again in a few minutes.', 'agenticmcpstores' ) );
+			throw new \Exception( esc_html__( 'Your order could not be verified right now. Please try again in a few minutes.', 'trusteed-for-woocommerce' ) );
 		}
 
 		if ( 'BLOCK' === $decision ) {
 			throw new \Exception(
 				esc_html__(
 					'Your order could not be completed because it did not pass the store\'s agent verification rules. Please contact the store if you believe this is an error.',
-					'agenticmcpstores'
+					'trusteed-for-woocommerce'
 				)
 			);
 		}
@@ -403,10 +455,11 @@ class Trusteed_Checkout_Enforcer {
 			)
 		);
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Store API route errors carry a translated plain-text message serialised to JSON, not HTML output.
 		if ( self::DECISION_UNAVAILABLE === $decision && class_exists( '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException' ) ) {
 			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
 				'trusteed_agent_unverifiable',
-				__( 'Your order could not be verified right now. Please try again in a few minutes.', 'agenticmcpstores' ),
+				__( 'Your order could not be verified right now. Please try again in a few minutes.', 'trusteed-for-woocommerce' ),
 				503,
 				$this->block_additional_data()
 			);
@@ -419,20 +472,21 @@ class Trusteed_Checkout_Enforcer {
 					trim(
 						__(
 							'Your order could not be completed because it did not pass the store\'s agent verification rules. Please contact the store if you believe this is an error.',
-							'agenticmcpstores'
+							'trusteed-for-woocommerce'
 						) . ' ' . ( is_array( $this->last_agent_reason ) ? Trusteed_Eval_Result::human_detail( $this->last_agent_reason ) : '' )
 					),
 					403,
 					$this->block_additional_data()
 				);
 			}
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			// Fallback: add notice (will surface on next page load).
 			wc_add_notice(
 				self::DECISION_UNAVAILABLE === $decision
-					? __( 'Your order could not be verified right now. Please try again in a few minutes.', 'agenticmcpstores' )
+					? __( 'Your order could not be verified right now. Please try again in a few minutes.', 'trusteed-for-woocommerce' )
 					: __(
 						'Your order could not be completed because it did not pass the store\'s agent verification rules.',
-						'agenticmcpstores'
+						'trusteed-for-woocommerce'
 					),
 				'error'
 			);
@@ -604,7 +658,7 @@ class Trusteed_Checkout_Enforcer {
 			} catch ( \Throwable $ignored ) {
 				// La decisión no depende de limpiar la sesión.
 			}
-			error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error(
 				sprintf(
 					'[amcp.enforcement_internal_error] platform=woocommerce merchant=%s class=%s agentic=%s decision=%s',
 					$this->merchant_id,
@@ -657,9 +711,19 @@ class Trusteed_Checkout_Enforcer {
 		// clasificación, y sólo con verified/spoofed: unverified, error o timeout siguen
 		// como humano (fail-open — una avería de la verificación no reclasifica a nadie).
 		$this->browser_result = null !== $this->browser_signature ? $this->browser_signature->resolve( $_SERVER ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		$browser_enforced     = null !== $this->browser_result && 'enforce' === $this->browser_signature->mode();
-		$browser_key          = $browser_enforced && 'verified' === $this->browser_result['status'] ? $this->browser_result['agentId'] : '';
-		if ( $browser_enforced && in_array( $this->browser_result['status'], array( 'verified', 'spoofed' ), true ) ) {
+		if ( null !== $this->browser_signature ) {
+			$this->browser_signature->remember( $this->browser_result ); // spoofed ⇒ borra la atribución de la sesión.
+		}
+		// En `enforce`, una petición sin firma (o con `error`) usa la `verified` vigente de la sesión
+		// (vale como firmada en el pedido: si no, firmar solo la navegación saltaría las reglas de agente).
+		// `spoofed`/`unverified` en el pedido nunca consultan la sesión.
+		$browser_class = $this->browser_result;
+		if ( null !== $this->browser_signature && 'enforce' === $this->browser_signature->mode() && ( null === $browser_class || 'error' === $browser_class['status'] ) ) {
+			$browser_class = $this->browser_signature->session_attribution() ?? $browser_class;
+		}
+		$browser_enforced     = null !== $browser_class && 'enforce' === $this->browser_signature->mode();
+		$browser_key          = $browser_enforced && 'verified' === $browser_class['status'] ? $browser_class['agentId'] : '';
+		if ( $browser_enforced && in_array( $browser_class['status'], array( 'verified', 'spoofed' ), true ) ) {
 			$is_agentic = true;
 		}
 
@@ -752,7 +816,7 @@ class Trusteed_Checkout_Enforcer {
 				? $this->try_offline_safety_valve( $order_context, $is_agentic )
 				: null;
 			if ( null !== $offline_block ) {
-				error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::warning(
 					sprintf(
 						'[amcp.offline_safety_valve] BLOCK ruleCode=%s reason=%s (remote evaluate() was INDETERMINATE: %s)',
 						$offline_block['ruleCode'],
@@ -832,7 +896,7 @@ class Trusteed_Checkout_Enforcer {
 	 * The server did not answer (INDETERMINATE) or there is nobody to ask
 	 * (merchant_id_unset). Decides with the shared policy — a human is never
 	 * blocked by this; only an agent gets the failure_mode — and leaves a trace:
-	 *   - Structured error_log line (grep-able fallback).
+	 *   - Structured WooCommerce log line (grep-able fallback).
 	 *   - POST /v1/agent-events kind=enforcement_indeterminate when an
 	 *     event_webhook and a DID are available, so the backend counter
 	 *     `enforcement_api_fail_total{platform,reason,mode}` ticks.
@@ -858,7 +922,7 @@ class Trusteed_Checkout_Enforcer {
 	 */
 	private function report_unavailable( string $reason, ?string $agent_id, bool $is_agentic, bool $offline_block, string $kind = Trusteed_Enforcement_Failure_Policy::KIND_EVALUATOR_UNAVAILABLE, bool $token_present = false ): string {
 		$decision = Trusteed_Enforcement_Failure_Policy::decide_degraded( $kind, $is_agentic, $token_present, $this->failure_mode, $offline_block );
-		error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		Trusteed_Logger::warning(
 			sprintf(
 				'[amcp.enforcement_indeterminate] platform=woocommerce merchant=%s mode=%s reason=%s kind=%s agentic=%s decision=%s',
 				$this->merchant_id,
@@ -992,7 +1056,7 @@ class Trusteed_Checkout_Enforcer {
 				// decide by failure mode.
 				$order_context['cartAttributes']['_agent_token_nonce_unavailable'] = 'true';
 				$nonce_unavailable = true;
-				error_log( '[amcp] nonce-consume indeterminate (' . $this->failure_mode . '): ' . $nonce_outcome->reason ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::error( '[amcp] nonce-consume indeterminate (' . $this->failure_mode . '): ' . $nonce_outcome->reason );
 			}
 			// ACCEPTED → nothing to do, token remains VALID.
 		}
@@ -1114,32 +1178,34 @@ class Trusteed_Checkout_Enforcer {
 			$context['cartAttributes']['_product_platform'] = 'woocommerce';
 		}
 
-		if ( ! empty( $_POST['shipping_country'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			$sc = strtoupper( sanitize_text_field( wp_unslash( $_POST['shipping_country'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- read inside `woocommerce_checkout_process`, after WooCommerce verified its own checkout nonce; every value is unslashed and sanitized before use.
+		if ( ! empty( $_POST['shipping_country'] ) ) {
+			$sc = strtoupper( sanitize_text_field( wp_unslash( $_POST['shipping_country'] ) ) );
 			if ( 2 === strlen( $sc ) ) {
 				$context['shippingCountry'] = $sc;
 			}
 		}
 
-		if ( ! empty( $_POST['billing_country'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			$bc = strtoupper( sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! empty( $_POST['billing_country'] ) ) {
+			$bc = strtoupper( sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) );
 			if ( 2 === strlen( $bc ) ) {
 				$context['billingCountry'] = $bc;
 			}
 		}
 
-		if ( ! empty( $_POST['payment_method'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			$context['paymentMethod'] = sanitize_text_field( wp_unslash( $_POST['payment_method'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! empty( $_POST['payment_method'] ) ) {
+			$context['paymentMethod'] = sanitize_text_field( wp_unslash( $_POST['payment_method'] ) );
 		}
 
 		// B6 — R015/R016/R025/R026/R027/R028 signal injection.
 		$context = $this->apply_cart_signals_from_cart( $cart, $context );
 
 		// B6 — PO box / freight forwarder from POST address fields.
-		$ship_a1 = isset( $_POST['shipping_address_1'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_address_1'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$ship_a2 = isset( $_POST['shipping_address_2'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_address_2'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$ship_co = isset( $_POST['shipping_company'] )   ? sanitize_text_field( wp_unslash( $_POST['shipping_company'] ) )   : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$bill_co = isset( $_POST['billing_company'] )    ? sanitize_text_field( wp_unslash( $_POST['billing_company'] ) )    : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$ship_a1 = isset( $_POST['shipping_address_1'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_address_1'] ) ) : '';
+		$ship_a2 = isset( $_POST['shipping_address_2'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_address_2'] ) ) : '';
+		$ship_co = isset( $_POST['shipping_company'] )   ? sanitize_text_field( wp_unslash( $_POST['shipping_company'] ) )   : '';
+		$bill_co = isset( $_POST['billing_company'] )    ? sanitize_text_field( wp_unslash( $_POST['billing_company'] ) )    : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		$context = $this->apply_address_signals( $context, $ship_a1, $ship_a2, $ship_co, $bill_co );
 
 		return $context;
@@ -1335,7 +1401,10 @@ class Trusteed_Checkout_Enforcer {
 		// renaming the read side here would silently break price-snap evidence
 		// for existing storefronts with no way to verify. Left as-is by design.
 		$hmac_key = $this->resolve_r015_hmac_key();
-		$cookie   = isset( $_COOKIE[ 'amcp_price_snap_' . $cart_id ] ) ? (string) $_COOKIE[ 'amcp_price_snap_' . $cart_id ] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification
+		// The value is an HMAC-signed snapshot: it is verified byte-for-byte below, so it must NOT be altered by sanitize_text_field().
+		$cookie = isset( $_COOKIE[ 'amcp_price_snap_' . $cart_id ] ) && is_string( $_COOKIE[ 'amcp_price_snap_' . $cart_id ] )
+			? wp_unslash( $_COOKIE[ 'amcp_price_snap_' . $cart_id ] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- signed value, verified (HMAC) right below; altering it would break the signature.
+			: '';
 		if ( $cookie !== '' && $hmac_key !== '' ) {
 			$snapshot = Trusteed_Cart_Signals::verify_price_snap( $cookie, $hmac_key );
 			if ( ! empty( $snapshot ) ) {

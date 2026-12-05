@@ -38,10 +38,37 @@ final class Trusteed_Agent_Discovery {
 	public function mcp_endpoint(): string {
 		$slug     = (string) get_option( self::OPTION_SLUG, '' );
 		$endpoint = (string) get_option( self::OPTION_ENDPOINT, '' );
-		if ( '' === $slug || '' === $endpoint ) {
+		$default  = defined( 'TRUSTEED_API_BASE' ) ? (string) TRUSTEED_API_BASE : '';
+		$base     = class_exists( 'Trusteed_Options' ) ? (string) Trusteed_Options::get_option( 'api_base_url', $default ) : $default;
+		return self::resolve_endpoint( $slug, $endpoint, $base );
+	}
+
+	/**
+	 * Endpoint MCP absoluto a partir de lo guardado (P8, informe A1 2026-11-23).
+	 *
+	 * Tras conectar, «MCP Endpoint» salía vacío y la base guardaba una ruta RELATIVA
+	 * (`/slug/mcp/discovery`). Con la tienda conectada (slug guardado), un valor relativo, ausente o que no sea una URL
+	 * absoluta se reconstruye contra la base de la API en vez de dejar la pantalla en blanco y el llms.txt sin publicar.
+	 * Sin slug no se inventa nada: sigue siendo «no conectado».
+	 *
+	 * @param string $slug     Slug de la tienda guardado ('' = no conectada).
+	 * @param string $endpoint Valor guardado (absoluto, ruta relativa, antiguo /mcp o vacío).
+	 * @param string $api_base Base de la API (https://api.trusteed.xyz).
+	 * @return string
+	 */
+	public static function resolve_endpoint( string $slug, string $endpoint, string $api_base ): string {
+		if ( '' === $slug ) {
 			return '';
 		}
-		return self::normalize_endpoint( $endpoint );
+		$base     = rtrim( trim( $api_base ), '/' );
+		$endpoint = trim( $endpoint );
+		if ( preg_match( '#^https?://#i', $endpoint ) ) {
+			return self::normalize_endpoint( $endpoint );
+		}
+		if ( '' !== $base && '' !== $endpoint && '/' === $endpoint[0] && 0 !== strpos( $endpoint, '//' ) ) {
+			return self::normalize_endpoint( $base . $endpoint );
+		}
+		return '' === $base ? '' : $base . '/' . rawurlencode( $slug ) . '/mcp/discovery';
 	}
 
 	/** Un alta anterior a 2.5.5 guardó el /mcp unificado, retirado (410): se publica su sucesor, el bucket de descubrimiento. */
@@ -64,7 +91,8 @@ final class Trusteed_Agent_Discovery {
 		if ( '' === $endpoint || ! is_404() ) {
 			return;
 		}
-		$request_path = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security
+		$request_uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$request_path = (string) wp_parse_url( $request_uri, PHP_URL_PATH );
 		$own_path     = (string) wp_parse_url( home_url( self::LLMS_PATH ), PHP_URL_PATH );
 		if ( ! self::is_llms_request( $request_path, $own_path ) ) {
 			return;

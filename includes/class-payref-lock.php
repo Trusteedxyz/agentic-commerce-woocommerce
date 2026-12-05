@@ -27,6 +27,7 @@ final class Trusteed_Payref_Lock {
 		global $wpdb;
 		$token = self::new_token();
 		// INSERT IGNORE: exclusivo de verdad (add_option acaba en ON DUPLICATE KEY UPDATE).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic lock row on wp_options, query built with $wpdb->prepare(); must bypass the object cache.
 		$affected = $wpdb->query(
 			$wpdb->prepare(
 				"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
@@ -39,6 +40,7 @@ final class Trusteed_Payref_Lock {
 			return $token;
 		}
 		// Lectura directa a la BD, no a la caché de opciones.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic lock row on wp_options, query built with $wpdb->prepare(); must bypass the object cache.
 		$current = $wpdb->get_var(
 			$wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name )
 		);
@@ -62,6 +64,7 @@ final class Trusteed_Payref_Lock {
 	public static function take_over( string $name, string $old_value ): ?string {
 		global $wpdb;
 		$token    = self::new_token();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic lock row on wp_options, query built with $wpdb->prepare(); must bypass the object cache.
 		$affected = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s",
@@ -82,6 +85,7 @@ final class Trusteed_Payref_Lock {
 	 */
 	public static function release( string $name, string $token ): void {
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic lock row on wp_options, query built with $wpdb->prepare(); must bypass the object cache.
 		$wpdb->query(
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s",

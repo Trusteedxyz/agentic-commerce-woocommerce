@@ -115,12 +115,12 @@ class Trusteed_Heartbeat {
 			}
 			$response = ( new Trusteed_Api_Client() )->post( self::ENDPOINT, self::build_payload() );
 			if ( is_wp_error( $response ) ) {
-				error_log( '[trusteed.heartbeat] failed: ' . $response->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				Trusteed_Logger::error( '[trusteed.heartbeat] failed: ' . $response->get_error_message() );
 				return false;
 			}
 			return true;
 		} catch ( \Throwable $e ) {
-			error_log( '[trusteed.heartbeat] exception: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			Trusteed_Logger::error( '[trusteed.heartbeat] exception: ' . get_class( $e ) );
 			return false;
 		}
 	}

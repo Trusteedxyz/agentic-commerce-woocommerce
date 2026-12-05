@@ -20,7 +20,7 @@
  *   evaluate_rules(int $order_id, ?string $agent_did, ?string $identity_level = null): 'ALLOW'|'BLOCK'|'UNAVAILABLE'
  *   last_agent_reason(): ?array  (opcional, 2.5.2: motivo del último BLOCK)
  *   delete_order(int): void
- *   complete_payment(int $order_id, string $payment_reference, string $payment_method = ''): void
+ *   complete_payment(int $order_id, string $payment_reference, string $payment_method = '', ?array $approval = null): void  (2.5.13: `approval` = nota del pedido)
  *   hold_for_review(int $order_id, string $note): void
  * Un pedido viaja como array: id, number, status, total_cents, currency,
  * trusteed_order_id, is_paid, transaction_id.
@@ -32,6 +32,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/class-agent-order-note.php';
 
 final class Trusteed_Agent_Orders_Endpoint {
 
@@ -76,6 +78,7 @@ final class Trusteed_Agent_Orders_Endpoint {
 	 */
 	public static function boot( $enforcer ): void {
 		require_once __DIR__ . '/class-agent-woo-adapter.php';
+		require_once __DIR__ . '/class-agent-order-note.php';
 		require_once __DIR__ . '/class-payment-verifier.php';
 		require_once __DIR__ . '/class-payref-lock.php';
 		require_once __DIR__ . '/class-stripe-sync.php';
@@ -122,6 +125,36 @@ final class Trusteed_Agent_Orders_Endpoint {
 	 */
 	public function is_enabled(): bool {
 		return 'yes' === get_option( self::OPTION_ENABLED, 'no' );
+	}
+
+	/**
+	 * Guarda el interruptor del comercio (Ajustes). Sólo el comercio lo activa: con capacidad
+	 * `manage_woocommerce` y el nonce del formulario de Ajustes; nada remoto escribe esta opción.
+	 * Sólo acepta `yes`/`no`; sin el campo, o si el valor enviado es el que se cargó (`trusteed_agent_orders_original`), no toca nada.
+	 *
+	 * @param array<string,mixed> $post Normalmente $_POST.
+	 * @return bool true si guardó.
+	 */
+	public static function save_setting( array $post ): bool {
+		$nonce = $post['trusteed_failure_mode_nonce'] ?? null;
+		$value = $post['trusteed_agent_orders_enabled'] ?? null;
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! is_scalar( $nonce ) || ! is_scalar( $value ) ) {
+			return false;
+		}
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $nonce ) ), 'trusteed_failure_mode_save' ) ) {
+			return false;
+		}
+		$value = sanitize_text_field( wp_unslash( (string) $value ) );
+		if ( 'yes' !== $value && 'no' !== $value ) {
+			return false;
+		}
+		// El select viaja siempre: una pestaña antigua no debe deshacer un cambio hecho en otra.
+		$original = $post['trusteed_agent_orders_original'] ?? null;
+		if ( is_scalar( $original ) && sanitize_text_field( wp_unslash( (string) $original ) ) === $value ) {
+			return false;
+		}
+		update_option( self::OPTION_ENABLED, $value );
+		return true;
 	}
 
 	/**
@@ -361,7 +394,10 @@ final class Trusteed_Agent_Orders_Endpoint {
 				if ( null !== $denied ) {
 					return $denied;
 				}
-				$this->port->complete_payment( $id, $ref, $method );
+				// 2.5.13 (AB4): aprobación registrada → nota privada del pedido. Ausente o con forma errónea = sin nota,
+				// como antes. No es un error de la petición: el cobro ya está verificado.
+				$approval = Trusteed_Agent_Order_Note::sanitize_approval( $body['approval'] ?? null );
+				$this->port->complete_payment( $id, $ref, $method, $approval );
 			} finally {
 				Trusteed_Payref_Lock::release( $lock, $token );
 			}

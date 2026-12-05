@@ -123,7 +123,6 @@ class Trusteed_Settings {
 
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'wp_ajax_agenticmcp_test_connection', array( $this, 'ajax_test_connection' ) );
-		add_action( 'wp_ajax_agenticmcp_sync_catalog', array( $this, 'ajax_sync_catalog' ) );
 		add_action( 'wp_ajax_agenticmcp_onboard', array( $this, 'ajax_onboard' ) );
 		add_action( 'wp_ajax_agenticmcp_connect_key', array( $this, 'ajax_connect_api_key' ) );
 		add_action( 'wp_ajax_agenticmcp_disconnect', array( $this, 'ajax_disconnect' ) );
@@ -267,6 +266,20 @@ class Trusteed_Settings {
 	}
 
 	/**
+	 * Quita de la barra lateral de WooCommerce la entrada «Trusteed» antigua (P11, informe A1 2026-11-23).
+	 *
+	 * El menú superior «Trusteed» ya es la entrada; con esta había dos con el mismo nombre. La página sigue REGISTRADA
+	 * (es el destino de «Conecta tu tienda» y se alcanza por URL) y se oculta solo en admin_head, no en admin_menu:
+	 * wp-admin/admin.php resuelve el acceso a la página antes de admin_head, así que quitarla antes daría «no tienes
+	 * permiso» (ver Trusteed_Admin_Router::hide_legacy_submenus()).
+	 *
+	 * @return void
+	 */
+	public function hide_menu_entry() {
+		remove_submenu_page( 'woocommerce', self::PAGE_SLUG );
+	}
+
+	/**
 	 * Register settings with the WordPress Settings API.
 	 * Only called to keep backward compatibility with options that may
 	 * already be stored. Onboarding now uses AJAX (ajax_onboard).
@@ -330,7 +343,11 @@ class Trusteed_Settings {
 		}
 
 		$store_slug   = get_option( 'agenticmcp_store_slug', '' );
-		$mcp_endpoint = Trusteed_Agent_Discovery::normalize_endpoint( (string) get_option( 'agenticmcp_mcp_endpoint', '' ) );
+		$mcp_endpoint = Trusteed_Agent_Discovery::resolve_endpoint(
+			(string) $store_slug,
+			(string) get_option( 'agenticmcp_mcp_endpoint', '' ),
+			(string) Trusteed_Options::get_option( 'api_base_url', TRUSTEED_API_BASE )
+		);
 		$tier         = get_option( 'agenticmcp_tier', 'FREE' );
 		$last_sync    = get_option( 'agenticmcp_last_sync', '' );
 		$is_connected = ! empty( $store_slug );
@@ -537,9 +554,9 @@ class Trusteed_Settings {
 
 		// Persist on POST (nonce-guarded, capability-guarded).
 		if (
-			isset( $_POST['trusteed_failure_mode_nonce'] ) // phpcs:ignore WordPress.Security.NonceVerification
+			isset( $_POST['trusteed_failure_mode_nonce'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
 			&& wp_verify_nonce(
-				sanitize_text_field( wp_unslash( $_POST['trusteed_failure_mode_nonce'] ) ), // phpcs:ignore WordPress.Security.NonceVerification
+				sanitize_text_field( wp_unslash( $_POST['trusteed_failure_mode_nonce'] ) ), // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
 				'trusteed_failure_mode_save'
 			)
 			&& isset( $_POST['trusteed_failure_mode'] )
@@ -548,13 +565,14 @@ class Trusteed_Settings {
 			$value     = 'observe' === $submitted ? 'observe' : 'enforce';
 			$failure_mode_changed = $value !== (string) Trusteed_Options::get_option( 'failure_mode', 'enforce' );
 			update_option( 'trusteed_failure_mode', $value );
-			if ( isset( $_POST['trusteed_browser_agent_signature_mode'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			if ( isset( $_POST['trusteed_browser_agent_signature_mode'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
 				update_option(
 					'trusteed_browser_agent_signature_mode',
-					Trusteed_Browser_Agent_Signature::normalize_mode( sanitize_text_field( wp_unslash( $_POST['trusteed_browser_agent_signature_mode'] ) ) ) // phpcs:ignore WordPress.Security.NonceVerification
+					Trusteed_Browser_Agent_Signature::normalize_mode( sanitize_text_field( wp_unslash( $_POST['trusteed_browser_agent_signature_mode'] ) ) ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
 				);
 			}
-			update_option( 'trusteed_webmcp_checkout_tools', isset( $_POST['trusteed_webmcp_checkout_tools'] ) && 'on' === sanitize_text_field( wp_unslash( $_POST['trusteed_webmcp_checkout_tools'] ) ) ? 'on' : 'off' ); // phpcs:ignore WordPress.Security.NonceVerification
+			update_option( 'trusteed_webmcp_checkout_tools', isset( $_POST['trusteed_webmcp_checkout_tools'] ) && 'on' === sanitize_text_field( wp_unslash( $_POST['trusteed_webmcp_checkout_tools'] ) ) ? 'on' : 'off' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
+			Trusteed_Agent_Orders_Endpoint::save_setting( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification -- nonce y capacidad dentro.
 			// Solo el modo de fallo se lee al arrancar el plugin; el de firmas aplica al instante.
 			echo '<div class="notice notice-success is-dismissible"><p>'
 				. ( $failure_mode_changed
@@ -568,6 +586,7 @@ class Trusteed_Settings {
 		$current = 'observe' === $current ? 'observe' : 'enforce';
 		$sig_mode = Trusteed_Browser_Agent_Signature::normalize_mode( (string) Trusteed_Options::get_option( 'browser_agent_signature_mode', Trusteed_Browser_Agent_Signature::DEFAULT_MODE ) );
 		$webmcp_on = 'on' === Trusteed_Options::get_option( 'webmcp_checkout_tools', 'off' );
+		$orders_on = 'yes' === get_option( Trusteed_Agent_Orders_Endpoint::OPTION_ENABLED, 'no' );
 		?>
 		<div class="agenticmcp-section" role="region" aria-label="<?php esc_attr_e( 'Enforcement', 'trusteed-for-woocommerce' ); ?>" style="margin-top:24px;">
 			<h2><?php esc_html_e( 'Checkout protection', 'trusteed-for-woocommerce' ); ?></h2>
@@ -612,6 +631,17 @@ class Trusteed_Settings {
 								<p class="description"><?php esc_html_e( 'Adds tools to the checkout page for AI agents that browse your site. They never place the order or charge: the buyer confirms. This setting applies immediately.', 'trusteed-for-woocommerce' ); ?></p>
 							</td>
 						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Agent orders', 'trusteed-for-woocommerce' ); ?></th>
+							<td>
+								<input type="hidden" name="trusteed_agent_orders_original" value="<?php echo $orders_on ? 'yes' : 'no'; ?>" />
+								<select name="trusteed_agent_orders_enabled">
+									<option value="no" <?php selected( $orders_on, false ); ?>><?php esc_html_e( 'Off: Trusteed cannot request shipping rates or create orders in your store for agents', 'trusteed-for-woocommerce' ); ?></option>
+									<option value="yes" <?php selected( $orders_on, true ); ?>><?php esc_html_e( 'On: Trusteed can request shipping rates and create orders in your store for agents', 'trusteed-for-woocommerce' ); ?></option>
+								</select>
+								<p class="description"><?php esc_html_e( 'When on, your store opens three protected connections (/quote, /orders, /orders/{id}/paid) so Trusteed can request shipping rates and create orders for AI agents. Turn it on if you want to receive orders placed by AI agents. Any user who can manage the store can change it. It is off by default. When off, these three connections do not exist; agents can still buy through your normal checkout. This setting applies immediately.', 'trusteed-for-woocommerce' ); ?></p>
+							</td>
+						</tr>
 					</tbody>
 				</table>
 				<p class="submit">
@@ -630,12 +660,12 @@ class Trusteed_Settings {
 	 */
 	private function save_returns_page(): void {
 		if (
-			! isset( $_POST['trusteed_returns_page_nonce'] ) // phpcs:ignore WordPress.Security.NonceVerification
-			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['trusteed_returns_page_nonce'] ) ), 'trusteed_returns_page_save' ) // phpcs:ignore WordPress.Security.NonceVerification
+			! isset( $_POST['trusteed_returns_page_nonce'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['trusteed_returns_page_nonce'] ) ), 'trusteed_returns_page_save' ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
 		) {
 			return;
 		}
-		$id = isset( $_POST['trusteed_returns_page_id'] ) ? absint( wp_unslash( $_POST['trusteed_returns_page_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		$id = isset( $_POST['trusteed_returns_page_id'] ) ? absint( wp_unslash( $_POST['trusteed_returns_page_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
 		if ( $id > 0 && 'publish' !== get_post_status( $id ) ) {
 			$id = 0;
 		}
@@ -657,12 +687,27 @@ class Trusteed_Settings {
 			<form method="post" action="">
 				<?php wp_nonce_field( 'trusteed_returns_page_save', 'trusteed_returns_page_nonce' ); ?>
 				<?php
-				wp_dropdown_pages(
+				echo wp_kses(
+					wp_dropdown_pages(
+						array(
+							'name'              => 'trusteed_returns_page_id',
+							'selected'          => $selected,
+							'show_option_none'  => esc_html__( '— None —', 'trusteed-for-woocommerce' ),
+							'option_none_value' => '0',
+							'echo'              => 0,
+						)
+					),
 					array(
-						'name'              => 'trusteed_returns_page_id',
-						'selected'          => $selected,
-						'show_option_none'  => esc_html__( '— None —', 'trusteed-for-woocommerce' ),
-						'option_none_value' => '0',
+						'select' => array(
+							'name'  => true,
+							'id'    => true,
+							'class' => true,
+						),
+						'option' => array(
+							'value'    => true,
+							'selected' => true,
+							'class'    => true,
+						),
 					)
 				);
 				?>
@@ -725,7 +770,8 @@ class Trusteed_Settings {
 		}
 
 		$email    = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
-		$password = isset( $_POST['password'] ) ? wp_unslash( $_POST['password'] ) : '';
+		// Nonce (check_ajax_referer) and capability (manage_woocommerce) are verified above. A password must not be altered by sanitize_text_field().
+		$password = isset( $_POST['password'] ) && is_string( $_POST['password'] ) ? wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- password must not be altered.
 
 		if ( empty( $email ) || empty( $password ) ) {
 			wp_send_json_error( array( 'message' => __( 'Email and password are required.', 'trusteed-for-woocommerce' ) ) );
@@ -734,8 +780,11 @@ class Trusteed_Settings {
 		$site_url   = get_site_url();
 		$wc_version = defined( 'WC_VERSION' ) ? WC_VERSION : '0.0.0';
 
+		// P8 (informe A1): sin nombre, la tienda se creaba con su URL como nombre.
+		$store_name = sanitize_text_field( (string) get_bloginfo( 'name' ) );
+
 		$client = new Trusteed_Api_Client();
-		$result = $client->onboard( $email, $password, $site_url, $wc_version );
+		$result = $client->onboard( $email, $password, $site_url, $wc_version, $store_name );
 
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
@@ -904,8 +953,7 @@ class Trusteed_Settings {
 				}
 			);
 			if ( ! $result['ok'] ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				error_log(
+				Trusteed_Logger::error(
 					'[amcp.disconnect] remote revoke incomplete: phase=' . $result['phase']
 					. ' status=' . $result['status']
 				);
@@ -968,59 +1016,6 @@ class Trusteed_Settings {
 			array(
 				'connected'  => true,
 				'latency_ms' => (float) $result['latency_ms'],
-			)
-		);
-	}
-
-	/**
-	 * AJAX handler: Trigger a full catalog sync.
-	 *
-	 * Verifies the nonce and calls register_store() to trigger
-	 * a sync on the backend side.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	public function ajax_sync_catalog() {
-		check_ajax_referer( self::SYNC_NONCE_ACTION );
-
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'trusteed-for-woocommerce' ) ),
-				403
-			);
-		}
-
-		$site_url   = get_site_url();
-		$wc_version = defined( 'WC_VERSION' ) ? WC_VERSION : '0.0.0';
-
-		$result = $this->api_client->register_store( $site_url, $wc_version );
-
-		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array( 'message' => $result->get_error_message() )
-			);
-		}
-
-		// Persist updated store data.
-		if ( ! empty( $result['store_slug'] ) ) {
-			update_option( 'agenticmcp_store_slug', sanitize_text_field( $result['store_slug'] ) );
-		}
-		if ( ! empty( $result['mcp_endpoint'] ) ) {
-			update_option( 'agenticmcp_mcp_endpoint', esc_url_raw( $result['mcp_endpoint'] ) );
-		}
-		if ( ! empty( $result['tier'] ) ) {
-			update_option( 'agenticmcp_tier', sanitize_text_field( $result['tier'] ) );
-		}
-
-		$sync_time = current_time( 'mysql' );
-		update_option( 'agenticmcp_last_sync', $sync_time );
-
-		wp_send_json_success(
-			array(
-				'message'   => __( 'Catalog sync completed successfully.', 'trusteed-for-woocommerce' ),
-				'synced_at' => $sync_time,
 			)
 		);
 	}

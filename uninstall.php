@@ -48,6 +48,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  */
 // `__DIR__` y no `plugin_dir_path()`: una función menos de WordPress en un
 // fichero cuya cabecera exige mantenerlo libre de dependencias.
+require_once __DIR__ . '/includes/class-logger.php';
 require_once __DIR__ . '/includes/class-crypto-helper.php';
 require_once __DIR__ . '/includes/class-disconnect.php';
 

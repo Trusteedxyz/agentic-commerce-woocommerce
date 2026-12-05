@@ -1,6 +1,6 @@
 {
   "name": "trusteed/woocommerce-plugin",
-  "description": "Trusteed AgenticMCPStores WooCommerce plugin",
+  "description": "Trusteed for WooCommerce",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "require": {

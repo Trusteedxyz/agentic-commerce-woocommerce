@@ -31,6 +31,21 @@ final class Trusteed_Browser_Agent_Signature {
 	/** Meta del pedido: JSON {status, provider, keyId}. */
 	const META_KEY = '_trusteed_browser_agent_signature';
 
+	/**
+	 * Atribución arrastrada por la SESIÓN DEL SERVIDOR de WooCommerce (2.5.15). El agente que firma
+	 * la navegación pero no el envío final no pierde la atribución. Solo se guarda un `verified`
+	 * devuelto por nuestra API; el cliente solo recibe el id opaco de sesión de WooCommerce.
+	 */
+	const SESSION_KEY         = 'trusteed_bas_verified';
+	const SESSION_BUDGET_KEY  = 'trusteed_bas_budget';
+	const SESSION_TTL_SECONDS = 1800; // 30 min desde la verificación.
+	/** Máximo de llamadas a la API desde peticiones de navegación por sesión y ventana. */
+	const VERIFY_LIMIT          = 10;
+	const VERIFY_WINDOW_SECONDS = 600;
+
+	const SOURCE_ORDER_REQUEST = 'order_request';
+	const SOURCE_SESSION       = 'earlier_request_in_session';
+
 	const TIMEOUT_SECONDS = 1.5;
 	const ENDPOINT        = '/v1/embed/agentic-tools/verify-agent-signature';
 	const KNOWN_STATUSES  = array( 'verified', 'spoofed', 'unverified', 'skipped' );
@@ -44,6 +59,8 @@ final class Trusteed_Browser_Agent_Signature {
 	private $embed_secret;
 	private string $mode;
 	private string $site_origin;
+	/** @var callable|null Reloj inyectable (tests); null = time(). */
+	private $clock;
 
 	/** @var array{key:string, result:?array}|null Una verificación por petición. */
 	private ?array $cache = null;
@@ -52,7 +69,8 @@ final class Trusteed_Browser_Agent_Signature {
 	 * @param string|callable $embed_secret Secreto S2S o función que lo descifra (solo se invoca si hay que llamar).
 	 * @param string          $site_url     home_url(): de ahí salen esquema y host. Nunca de Host (replay cross-host).
 	 */
-	public function __construct( string $api_base, string $merchant_id, $embed_secret, string $mode, string $site_url ) {
+	public function __construct( string $api_base, string $merchant_id, $embed_secret, string $mode, string $site_url, ?callable $clock = null ) {
+		$this->clock        = $clock;
 		$this->api_base     = rtrim( $api_base, '/' );
 		$this->merchant_id  = $merchant_id;
 		$this->embed_secret = $embed_secret;
@@ -123,11 +141,162 @@ final class Trusteed_Browser_Agent_Signature {
 			)
 		);
 		$result = $this->bind_identity( $result, $components, $labels, $agent );
-		error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		Trusteed_Logger::debug(
 			sprintf( '[amcp.browser_agent_signature] mode=%s status=%s provider=%s', $this->mode, $result['status'], $result['provider'] )
 		);
 		$this->cache = array( 'key' => $key, 'result' => $result );
 		return $result;
+	}
+
+	/**
+	 * Petición de navegación de la tienda: si trae las tres cabeceras de firma, verifica (con
+	 * límite por sesión) y recuerda el resultado en la sesión del servidor. Sin cabeceras: no
+	 * hace nada ni toca la sesión.
+	 *
+	 * @param array $server `$_SERVER`.
+	 */
+	public function capture( array $server ): void {
+		if ( 'off' === $this->mode || ! self::has_signature_headers( $server ) ) {
+			return;
+		}
+		$session = self::session();
+		// Sin sesión previa no se verifica: WC_Session_Handler no persistiría el contador y cualquiera
+		// que invente las tres cabeceras forzaría llamadas ilimitadas a la API. Un agente legítimo
+		// ya tiene sesión al llegar al carrito/checkout. (El pedido firmado se verifica igualmente.)
+		if ( null === $session || ! method_exists( $session, 'has_session' ) || ! $session->has_session() || ! $this->within_budget( $session ) ) {
+			return;
+		}
+		$result = $this->resolve( $server );
+		if ( null === $result ) {
+			return;
+		}
+		$this->consume_budget( $session );
+		$this->remember( $result );
+	}
+
+	/**
+	 * `verified` ⇒ sustituye lo guardado (aunque sea otro agente); `spoofed` ⇒ borra (intento de
+	 * suplantación en la sesión); `unverified`/`skipped`/`error` ⇒ ni guarda ni borra (fallo transitorio).
+	 */
+	public function remember( ?array $result ): void {
+		if ( null === $result || 'off' === $this->mode ) {
+			return;
+		}
+		if ( 'spoofed' === $result['status'] ) {
+			$this->forget();
+			return;
+		}
+		if ( 'verified' !== $result['status'] || '' === ( $result['agentId'] ?? '' ) ) {
+			return;
+		}
+		$session = self::session();
+		if ( null === $session ) {
+			return;
+		}
+		// Un invitado sin cookie de sesión de WooCommerce no persiste nada: se la pedimos (id opaco).
+		if ( method_exists( $session, 'set_customer_session_cookie' ) && method_exists( $session, 'has_session' ) && ! $session->has_session() ) {
+			$session->set_customer_session_cookie( true );
+		}
+		$customer = self::customer_id( $session );
+		if ( '' === $customer ) {
+			return;
+		}
+		$session->set(
+			self::SESSION_KEY,
+			array(
+				'status'      => 'verified',
+				'provider'    => (string) $result['provider'],
+				'keyId'       => (string) $result['keyId'],
+				'agentId'     => (string) $result['agentId'],
+				'verified_at' => $this->now(),
+				'customer'    => $customer,
+			)
+		);
+		$session->save_data();
+	}
+
+	/** Borra la atribución guardada (suplantación, caducidad o carrito vaciado/pedido hecho). */
+	public function forget(): void {
+		$session = self::session();
+		if ( null !== $session && null !== $session->get( self::SESSION_KEY ) ) {
+			$session->set( self::SESSION_KEY, null );
+			$session->save_data();
+		}
+	}
+
+	/**
+	 * Atribución guardada y vigente de ESTA sesión, o null. Caducada ⇒ se borra; de otra sesión ⇒ se ignora.
+	 *
+	 * @return array{status:string, provider:string, keyId:string, agentId:string, verifiedAt:string}|null
+	 */
+	public function session_attribution(): ?array {
+		$session = self::session();
+		if ( 'off' === $this->mode || null === $session ) {
+			return null;
+		}
+		$stored = $session->get( self::SESSION_KEY );
+		if ( ! is_array( $stored ) || 'verified' !== ( $stored['status'] ?? null ) || ! is_int( $stored['verified_at'] ?? null ) ) {
+			return null;
+		}
+		if ( $this->now() - $stored['verified_at'] > self::SESSION_TTL_SECONDS ) {
+			$this->forget();
+			return null;
+		}
+		$customer = self::customer_id( $session );
+		if ( '' === $customer || ! hash_equals( (string) ( $stored['customer'] ?? '' ), $customer ) ) {
+			return null;
+		}
+		return array(
+			'status'     => 'verified',
+			'provider'   => (string) ( $stored['provider'] ?? '' ),
+			'keyId'      => (string) ( $stored['keyId'] ?? '' ),
+			'agentId'    => (string) ( $stored['agentId'] ?? '' ),
+			'verifiedAt' => gmdate( 'Y-m-d\TH:i:s\Z', $stored['verified_at'] ),
+		);
+	}
+
+	private function now(): int {
+		return null !== $this->clock ? (int) ( $this->clock )() : time();
+	}
+
+	/** @return object|null `WC()->session` (almacén del servidor), nunca una cookie ni un campo del cliente. */
+	private static function session(): ?object {
+		if ( ! function_exists( 'WC' ) ) {
+			return null;
+		}
+		$wc = WC();
+		return is_object( $wc ) && isset( $wc->session ) && is_object( $wc->session ) ? $wc->session : null;
+	}
+
+	private static function customer_id( object $session ): string {
+		return method_exists( $session, 'get_customer_id' ) ? (string) $session->get_customer_id() : '';
+	}
+
+	private static function has_signature_headers( array $server ): bool {
+		return '' !== (string) ( $server['HTTP_SIGNATURE_INPUT'] ?? '' )
+			&& '' !== (string) ( $server['HTTP_SIGNATURE'] ?? '' )
+			&& '' !== (string) ( $server['HTTP_SIGNATURE_AGENT'] ?? '' );
+	}
+
+	private function within_budget( object $session ): bool {
+		$b = $session->get( self::SESSION_BUDGET_KEY );
+		if ( ! is_array( $b ) || $this->now() - (int) ( $b['start'] ?? 0 ) >= self::VERIFY_WINDOW_SECONDS ) {
+			return true;
+		}
+		return (int) ( $b['count'] ?? 0 ) < self::VERIFY_LIMIT;
+	}
+
+	private function consume_budget( object $session ): void {
+		$b     = $session->get( self::SESSION_BUDGET_KEY );
+		$fresh = ! is_array( $b ) || $this->now() - (int) ( $b['start'] ?? 0 ) >= self::VERIFY_WINDOW_SECONDS;
+		$session->set(
+			self::SESSION_BUDGET_KEY,
+			array(
+				'start' => $fresh ? $this->now() : (int) $b['start'],
+				'count' => $fresh ? 1 : (int) ( $b['count'] ?? 0 ) + 1,
+			)
+		);
+		$session->save_data();
 	}
 
 	/**

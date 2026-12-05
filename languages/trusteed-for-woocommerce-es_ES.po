@@ -228,8 +228,8 @@ msgid "API error %1$d: %2$s"
 msgstr "Error de API %1$d: %2$s"
 
 #: includes/class-billing-webhooks.php:380
-msgid "AgenticMCPStores:"
-msgstr "AgenticMCPStores:"
+msgid "Trusteed:"
+msgstr "Trusteed:"
 
 #: includes/class-billing-webhooks.php:384
 #, php-format
@@ -567,3 +567,46 @@ msgstr "Guardar página"
 #: includes/class-settings.php
 msgid "Returns page saved."
 msgstr "Página de devoluciones guardada."
+
+#: includes/class-agent-order-note.php
+msgid "Trusteed: purchase made by an AI assistant on the customer's behalf."
+msgstr "Trusteed: compra hecha por un asistente de IA en nombre del cliente."
+
+#: includes/class-agent-order-note.php
+#, php-format
+msgid "Approval recorded on %s, through the buyer's approval link."
+msgstr "Aprobación registrada el %s, mediante el enlace de aprobación del comprador."
+
+#: includes/class-agent-order-note.php
+#, php-format
+msgid "Approval recorded on %s, during a Trusteed demonstration (test order)."
+msgstr "Aprobación registrada el %s, durante una demostración de Trusteed (pedido de prueba)."
+
+#: includes/class-agent-order-note.php
+#, php-format
+msgid "Approval recorded on %s."
+msgstr "Aprobación registrada el %s."
+
+#: includes/class-agent-order-note.php
+msgid "Handle it with your usual criteria; this note only gives you context."
+msgstr "Trátalo con tus criterios habituales; esta nota solo te da contexto."
+
+#: includes/class-settings.php
+msgid "Agent orders"
+msgstr "Pedidos de agentes"
+
+#: includes/class-settings.php
+msgid "Off: Trusteed cannot request shipping rates or create orders in your store for agents"
+msgstr "Apagado: Trusteed no puede pedir tarifas de envío ni crear pedidos en tu tienda para agentes"
+
+#: includes/class-settings.php
+msgid "On: Trusteed can request shipping rates and create orders in your store for agents"
+msgstr "Encendido: Trusteed puede pedir tarifas de envío y crear pedidos en tu tienda para agentes"
+
+#: includes/class-settings.php
+msgid "When on, your store opens three protected connections (/quote, /orders, /orders/{id}/paid) so Trusteed can request shipping rates and create orders for AI agents. Turn it on if you want to receive orders placed by AI agents. Any user who can manage the store can change it. It is off by default. When off, these three connections do not exist; agents can still buy through your normal checkout. This setting applies immediately."
+msgstr "Al encenderlo, tu tienda abre tres conexiones protegidas (/quote, /orders, /orders/{id}/paid) para que Trusteed pueda pedir tarifas de envío y crear pedidos para agentes de IA. Actívalo si quieres recibir pedidos hechos por agentes de IA. Cualquier usuario con permiso para gestionar la tienda puede cambiarlo. Viene apagado por defecto. Apagado, esas tres conexiones no existen; los agentes pueden seguir comprando por tu checkout normal. El cambio se aplica al instante."
+
+#: includes/class-checkout-enforcer.php
+msgid "Your order could not be verified right now. Please try again in a few minutes."
+msgstr "No hemos podido verificar tu pedido en este momento. Inténtalo de nuevo en unos minutos."

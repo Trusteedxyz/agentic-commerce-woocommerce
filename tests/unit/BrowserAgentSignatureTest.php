@@ -173,7 +173,7 @@ final class BrowserAgentSignatureTest extends TestCase
         self::assertArrayNotHasKey('endpointClass', $this->client->last_payload);
         self::assertNull($this->client->last_payload['agentId']);
         $meta = json_decode($this->enforcer->browser_signature_meta(), true);
-        self::assertSame(['status' => 'verified', 'provider' => 'openai', 'keyId' => 'key-123'], $meta);
+        self::assertSame(['status' => 'verified', 'provider' => 'openai', 'keyId' => 'key-123', 'source' => 'order_request'], $meta);
     }
 
     public function test_request_sent_to_api_carries_s2s_secret_merchant_and_covered_headers(): void
@@ -418,7 +418,7 @@ final class BrowserAgentSignatureTest extends TestCase
         $order    = new Trusteed_Bas_Order();
         $enforcer->enforce_rules_blocks($order, new Trusteed_Bas_Request());
         $meta = json_decode($order->meta[Trusteed_Browser_Agent_Signature::META_KEY], true);
-        self::assertSame(['status' => 'verified', 'provider' => 'openai', 'keyId' => 'key-123'], $meta);
+        self::assertSame(['status' => 'verified', 'provider' => 'openai', 'keyId' => 'key-123', 'source' => 'order_request'], $meta);
     }
 
     public function test_meta_is_stamped_on_the_classic_path(): void

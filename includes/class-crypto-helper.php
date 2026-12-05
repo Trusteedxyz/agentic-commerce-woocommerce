@@ -166,11 +166,10 @@ class Trusteed_Crypto_Helper {
 	 * @return void
 	 */
 	private static function log_key_warning(): void {
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions
-		error_log(
+		Trusteed_Logger::warning(
 			'[trusteed] S039-SEC-004: no encryption key material available (no WordPress salts and no ' .
 			'TRUSTEED_EMBED_SECRET_KEY constant). Secrets are stored as plaintext. ' .
-			'Define a key: define("TRUSTEED_EMBED_SECRET_KEY", base64_encode(random_bytes(32)));'
+			'Define TRUSTEED_EMBED_SECRET_KEY in wp-config.php.'
 		);
 	}
 }

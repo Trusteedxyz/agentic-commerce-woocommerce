@@ -3,7 +3,7 @@
  * Plugin Name:       Trusteed for WooCommerce
  * Plugin URI:        https://trusteed.xyz/integrations/woocommerce
  * Description:       Connect your WooCommerce store to AI agents via MCP (Model Context Protocol). Enable Claude, ChatGPT, and any MCP-compatible agent to search your catalog and create carts.
- * Version:           2.5.11
+ * Version:           2.5.16
  * Author:            Trusteed
  * Author URI:        https://trusteed.xyz
  * License:           GPL-2.0-or-later
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var string
  */
-define( 'TRUSTEED_VERSION', '2.5.11' );
+define( 'TRUSTEED_VERSION', '2.5.16' );
 
 /**
  * Plugin directory path (with trailing slash).
@@ -44,6 +44,9 @@ define( 'TRUSTEED_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
  * @var string
  */
 define( 'TRUSTEED_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+
+// Single logging entry point (WooCommerce logger, scrubbed); no dependencies.
+require_once TRUSTEED_PLUGIN_DIR . 'includes/class-logger.php';
 
 /**
  * Trusteed API base URL (canonical default).
