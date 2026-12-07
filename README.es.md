@@ -159,6 +159,10 @@ esta página existe para cazar.
 
 ## Historial de cambios
 
+### 2.5.17
+
+- Cambiado: la regla «Sin bienes digitales para agentes» (R048) ya puede dispararse. El plugin envía a Trusteed qué artículos del carrito son virtuales o descargables (o tarjetas regalo), una señal que antes no enviaba, de modo que la regla que eliges en «Mis reglas» bloquea las compras de agentes de esos productos.
+
 ### 2.5.16
 
 - Cambiado: limpieza de marca. El aviso del administrador, los metadatos de Composer y la cabecera User-Agent usan ya el nombre Trusteed. Esta versión incluye también los cambios de la 2.5.12 a la 2.5.15, que no se publicaron como versiones separadas.

@@ -159,6 +159,10 @@ que cette page existe pour débusquer.
 
 ## Journal des modifications
 
+### 2.5.17
+
+- Modifié : la règle « Pas de biens numériques pour les agents » (R048) peut désormais se déclencher. Le plugin envoie à Trusteed quels articles du panier sont virtuels ou téléchargeables (ou des cartes cadeaux), un signal qu'il n'envoyait pas auparavant ; la règle choisie dans « Mes règles » bloque donc les achats d'agents sur ces produits.
+
 ### 2.5.16
 
 - Modifié : nettoyage de la marque. L'avis d'administration, les métadonnées Composer et l'en-tête User-Agent utilisent désormais le nom Trusteed. Cette version inclut aussi les changements des versions 2.5.12 à 2.5.15, qui n'ont pas été publiées séparément.

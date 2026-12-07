@@ -167,6 +167,10 @@ Investigating the report surfaced something it did not flag: an OAuth scope (`mc
 
 ## Changelog
 
+### 2.5.17
+
+- Changed: the "No digital goods for agents" rule (R048) can now fire. The plugin sends Trusteed which cart items are virtual or downloadable (or gift cards), a signal it never sent before, so the rule you pick in "My rules" blocks agent purchases of those products.
+
 ### 2.5.16
 
 - Changed: branding cleanup. The admin notice, the Composer metadata and the User-Agent header now use the Trusteed name. This release also contains the changes of 2.5.12 to 2.5.15, which were not published as separate releases.

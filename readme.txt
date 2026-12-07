@@ -4,7 +4,7 @@ Tags: ai, mcp, agentic-commerce, ai-agents, product-search, chatgpt, claude, ai-
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.16
+Stable tag: 2.5.17
 WC requires at least: 8.0
 WC tested up to: 11.0
 License: GPLv2 or later
@@ -150,6 +150,9 @@ Investigating the report surfaced something it did not flag: an OAuth scope (mcp
 == Changelog ==
 
 Full history: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
+= 2.5.17 =
+* Changed: the "No digital goods for agents" rule (R048) can now fire. The plugin sends Trusteed which cart items are virtual or downloadable (or gift cards), a signal it never sent before, so the rule you pick in "My rules" blocks agent purchases of those products.
 
 = 2.5.16 =
 * Changed: branding cleanup. The admin notice, the Composer metadata and the User-Agent header now use the Trusteed name.

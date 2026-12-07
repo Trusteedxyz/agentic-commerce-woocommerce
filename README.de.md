@@ -160,6 +160,10 @@ genau die Selbsttäuschung, die diese Seite aufdecken soll.
 
 ## Änderungsprotokoll
 
+### 2.5.17
+
+- Geändert: Die Regel „Keine digitalen Güter für Agenten“ (R048) kann jetzt greifen. Das Plugin meldet Trusteed, welche Warenkorbartikel virtuell oder herunterladbar (oder Geschenkkarten) sind – ein Signal, das es zuvor nie gesendet hat. So blockiert die Regel, die Sie unter „Meine Regeln“ wählen, Agentenkäufe dieser Produkte.
+
 ### 2.5.16
 
 - Geändert: Markenbereinigung. Der Admin-Hinweis, die Composer-Metadaten und der User-Agent-Header verwenden jetzt den Namen Trusteed. Diese Version enthält auch die Änderungen von 2.5.12 bis 2.5.15, die nicht als eigene Versionen veröffentlicht wurden.

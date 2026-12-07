@@ -1339,7 +1339,7 @@ class Trusteed_Checkout_Enforcer {
 	 *
 	 * @param \WC_Product $product Product object.
 	 * @param int         $qty     Line quantity.
-	 * @return array{id:string,type:string,price_cents:int,qty:int,stock:int|null,tags:string[],categories:string[]}
+	 * @return array{id:string,type:string,price_cents:int,qty:int,stock:int|null,tags:string[],categories:string[],is_virtual:bool}
 	 */
 	private function wc_product_to_signal( $product, int $qty ): array {
 		$pid    = (int) $product->get_id();
@@ -1356,6 +1356,8 @@ class Trusteed_Checkout_Enforcer {
 			'stock'       => $stock,
 			'tags'        => is_array( $tags ) ? array_values( $tags ) : array(),
 			'categories'  => is_array( $cats ) ? array_values( $cats ) : array(),
+			// R048: virtual or downloadable goods are digital (no shipping / delivered as a file).
+			'is_virtual'  => (bool) ( $product->is_virtual() || $product->is_downloadable() ),
 		);
 	}
 
@@ -1393,6 +1395,11 @@ class Trusteed_Checkout_Enforcer {
 		$stored = Trusteed_Cart_Signals::stored_value_cents( $items );
 		if ( $stored > 0 ) {
 			$context['cartAttributes']['_stored_value_cents'] = (string) $stored;
+		}
+
+		$digital = Trusteed_Cart_Signals::r048_digital_good_types( $items );
+		if ( '' !== $digital ) {
+			$context['cartAttributes']['_digital_good_types'] = $digital;
 		}
 
 		// R015 — verify HMAC-signed price snapshot cookie if present.

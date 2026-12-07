@@ -63,6 +63,7 @@ class Trusteed_Capabilities_Reporter {
 			'_agent_token_replay',
 			'_agent_token_signature_invalid',
 			'_b2b_order',
+			'_digital_good_types',
 			'_lowest_stock',
 			'_price_delta_bps',
 			'_product_categories',
