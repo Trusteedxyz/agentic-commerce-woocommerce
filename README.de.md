@@ -160,6 +160,16 @@ genau die Selbsttäuschung, die diese Seite aufdecken soll.
 
 ## Änderungsprotokoll
 
+### 2.5.18
+
+- Hinzugefügt: neuer Tab „Agenturen mit Zugriff“ in den Einstellungen des Panels: Sie sehen, welche Agenturen die Daten Ihres Shops einsehen können, wann jede zuletzt zugegriffen hat und deren Zugriffsprotokoll. Einen ausstehenden Zugriff können Sie bestätigen oder jederzeit entziehen.
+- Hinzugefügt: „Verkäufe nach Agent“: die Verkäufe, die Agenten in den letzten 30 Tagen getätigt haben, nach Agent und Kanal. Erscheint, sobald Trusteed die Daten hat.
+- Hinzugefügt: eine Auswahl der Vertrauensstufe Ihrer Regeln für Agenten sowie die Möglichkeit, einen bestimmten Agenten zu sperren oder zuzulassen.
+- Geändert: Beträge der Regeln werden in der Shop-Währung statt in Cent angezeigt; der Pflichtfeld-Hinweis erscheint nur, wenn das Feld fehlt.
+- Geändert: Lässt sich eine Zahl nicht messen, zeigt das Panel „nicht gemessen“ statt 0.
+- Geändert: verständlichere Texte zu Agenten-Aktionen in den Belegen und in den Bildschirmen für Vertrauensstufen und Agenten.
+- Keine Änderungen an Datenbank oder Einstellungen: Nach dem Update ist nichts auszuführen.
+
 ### 2.5.17
 
 - Geändert: Die Regel „Keine digitalen Güter für Agenten“ (R048) kann jetzt greifen. Das Plugin meldet Trusteed, welche Warenkorbartikel virtuell oder herunterladbar (oder Geschenkkarten) sind – ein Signal, das es zuvor nie gesendet hat. So blockiert die Regel, die Sie unter „Meine Regeln“ wählen, Agentenkäufe dieser Produkte.

@@ -159,6 +159,16 @@ que cette page existe pour débusquer.
 
 ## Journal des modifications
 
+### 2.5.18
+
+- Ajouté : onglet « Agences avec accès » dans les Réglages du panneau : vous voyez quelles agences peuvent consulter les données de votre boutique, quand chacune y a accédé pour la dernière fois et son journal d'accès. Vous pouvez confirmer un accès en attente ou le retirer à tout moment.
+- Ajouté : « Ventes par agent » : les ventes réalisées par des agents ces 30 derniers jours, par agent et par canal. Affiché lorsque Trusteed dispose des données.
+- Ajouté : un sélecteur du niveau de confiance de vos règles pour les agents, et la possibilité de bloquer ou d'autoriser un agent précis.
+- Modifié : les montants des règles s'affichent dans la devise de la boutique et non en centimes ; l'avertissement de champ obligatoire n'apparaît que si le champ manque.
+- Modifié : lorsqu'un chiffre ne peut pas être mesuré, le panneau affiche « non mesuré » au lieu de 0.
+- Modifié : textes plus clairs pour les actions des agents dans les reçus et dans les écrans de niveaux de confiance et d'agents.
+- Aucun changement de base de données ni de réglages : rien à exécuter après la mise à jour.
+
 ### 2.5.17
 
 - Modifié : la règle « Pas de biens numériques pour les agents » (R048) peut désormais se déclencher. Le plugin envoie à Trusteed quels articles du panier sont virtuels ou téléchargeables (ou des cartes cadeaux), un signal qu'il n'envoyait pas auparavant ; la règle choisie dans « Mes règles » bloque donc les achats d'agents sur ces produits.

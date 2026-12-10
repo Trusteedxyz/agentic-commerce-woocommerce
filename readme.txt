@@ -4,7 +4,7 @@ Tags: ai, mcp, agentic-commerce, ai-agents, product-search, chatgpt, claude, ai-
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.17
+Stable tag: 2.5.18
 WC requires at least: 8.0
 WC tested up to: 11.0
 License: GPLv2 or later
@@ -150,6 +150,14 @@ Investigating the report surfaced something it did not flag: an OAuth scope (mcp
 == Changelog ==
 
 Full history: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
+= 2.5.18 =
+* Added: new "Agencies with access" tab in the panel Settings: you see which agencies can view your store's data, when each one last accessed it and its access log. You can confirm a pending access or withdraw it whenever you want.
+* Added: "Sales by agent": the sales agents made in the last 30 days, by agent and by channel. It appears when Trusteed has the data.
+* Added: a selector for the trust step of your rules for agents, and the option to block or allow a specific agent.
+* Changed: rule amounts are shown in the store currency instead of cents, and the "required field" warning appears only when the field is missing.
+* Changed: when a figure cannot be measured, the panel says "not measured" instead of showing 0.
+* Changed: clearer wording of agent actions in receipts and in the trust-step and agents screens.
 
 = 2.5.17 =
 * Changed: the "No digital goods for agents" rule (R048) can now fire. The plugin sends Trusteed which cart items are virtual or downloadable (or gift cards), a signal it never sent before, so the rule you pick in "My rules" blocks agent purchases of those products.

@@ -106,7 +106,8 @@ final class PluginCapabilitiesHeartbeatOrderCompletedTest extends TestCase
             $this->assertNotContains($orphan, $body['signalsProvided']);
         }
         $this->assertContains('cartAttr._agent_token_signature_invalid', $body['signalsProvided']);
-        $this->assertCount(12, $body['signalsProvided']);
+        $this->assertContains('cartAttr._digital_good_types', $body['signalsProvided']);
+        $this->assertCount(13, $body['signalsProvided']);
     }
 
     /**
