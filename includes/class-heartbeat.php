@@ -23,7 +23,7 @@ class Trusteed_Heartbeat {
 	public const HOOK     = 'trusteed_heartbeat_hourly';
 	public const ENDPOINT = '/api/v1/plugin/heartbeat';
 
-	/** Sync completo en segundo plano (`Trusteed_Catalog_Sync::sync_full_catalog`). */
+	/** Sync completo en segundo plano (`Trusteed_Catalog_Sync::sync_full_catalog_step`, una página por ejecución). */
 	public const FULL_SYNC_HOOK = 'trusteed_full_catalog_sync';
 
 	/**

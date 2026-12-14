@@ -323,7 +323,7 @@ class Trusteed_Plugin {
 		add_action( 'woocommerce_trash_product', array( $this->catalog_sync, 'on_product_delete' ), 10, 1 );
 
 		// 2.5.19 — sync completo que encola el latido cuando el catálogo envejece.
-		add_action( Trusteed_Heartbeat::FULL_SYNC_HOOK, array( $this->catalog_sync, 'sync_full_catalog' ) );
+		add_action( Trusteed_Heartbeat::FULL_SYNC_HOOK, array( $this->catalog_sync, 'sync_full_catalog_step' ) );
 
 		// AJAX handler for manual catalog sync from settings page.
 		add_action( 'wp_ajax_agenticmcp_sync_catalog', array( $this->catalog_sync, 'ajax_sync_catalog' ) );

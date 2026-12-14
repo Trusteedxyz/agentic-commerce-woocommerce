@@ -130,8 +130,8 @@ final class Trusteed_Agent_Discovery {
 			$lines[] = "- Checkout MCP endpoint: {$checkout}";
 		}
 		$lines[] = '- Sequence: on the discovery endpoint, create_agent_credential and search_products; on the checkout endpoint, create_cart, get_shipping_rates, select_shipping_option, quote_checkout, preview_checkout, then complete_checkout once the buyer has approved.';
-		$lines[] = '- Before the first write, get_checkout_conditions says what this store asks of a checkout. Limits are in minor units of the store currency.';
-		$lines[] = '- With a guest credential, preview_checkout needs the buyer budget (payment mandate); without it the answer is guest_mandate_required. A preview is a quote, not an order: the store confirms the purchase at complete_checkout.';
+		$lines[] = '- Before the first write, get_checkout_conditions (served on both endpoints) says what this store asks of a checkout made through these tools. Limits are in minor units of the store currency.';
+		$lines[] = '- With a guest credential, preview_checkout may need the buyer budget (payment mandate) if the store requires it; without it the answer is then guest_mandate_required. A preview is a quote, not an order: the order is placed at complete_checkout.';
 		$lines[] = '- Checkout guide: ' . self::CHECKOUT_GUIDE;
 		return implode(
 			"\n",
@@ -141,7 +141,7 @@ final class Trusteed_Agent_Discovery {
 					'',
 					'## Buying through the website',
 					'',
-					'A purchase made by driving this website (its add-to-cart buttons or checkout form) bypasses the agent flow: it carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.',
+					'A purchase made by driving this website (its add-to-cart buttons or checkout form) bypasses the agent flow: it carries no agent TrustReceipt and, unless the agent signs its requests, no verifiable agent identity; the merchant may treat it as a human purchase.',
 					'',
 				)
 			)

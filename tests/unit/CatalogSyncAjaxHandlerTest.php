@@ -215,6 +215,16 @@ final class CatalogSyncAjaxHandlerTest extends TestCase
         $this->assertNull($r->status, 'sin código HTTP de error: el JS solo enseña el mensaje cuando la petición HTTP va bien');
     }
 
+    public function test_skipped_products_are_reported_even_when_none_was_sent(): void
+    {
+        $_POST['_ajax_nonce'] = 'nonce-bueno';
+        $this->sync->result   = ['total_skipped' => 2] + $this->sync_result(0, 0);
+        $r = $this->call();
+        $this->assertTrue($r->success);
+        $this->assertStringContainsString('2 product(s) were skipped', $r->data['message']);
+        $this->assertStringNotContainsString('no published products', $r->data['message']);
+    }
+
     public function test_zero_products_does_not_claim_a_sync(): void
     {
         $_POST['_ajax_nonce'] = 'nonce-bueno';

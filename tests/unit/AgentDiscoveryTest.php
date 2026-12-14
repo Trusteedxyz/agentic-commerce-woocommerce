@@ -15,8 +15,8 @@ final class AgentDiscoveryTest extends TestCase
         $this->assertStringStartsWith('# Xurés Demo', $txt);
         $this->assertStringContainsString('MCP endpoint: https://trusteed.xyz/xures/mcp', $txt);
         $this->assertStringContainsString('create_cart', $txt);
-        $this->assertStringContainsString('no verifiable agent identity', $txt);
-        $this->assertStringContainsString('may treat it as a human purchase', $txt);
+        $this->assertStringContainsString('it carries no agent TrustReceipt and, unless the agent signs its requests, no verifiable agent identity; the merchant may treat it as a human purchase.', $txt);
+        $this->assertStringContainsString('says what this store asks of a checkout made through these tools.', $txt);
     }
 
     public function test_llms_txt_gives_the_checkout_endpoint_and_the_current_sequence(): void
@@ -36,7 +36,8 @@ final class AgentDiscoveryTest extends TestCase
         }
         $this->assertStringContainsString('get_checkout_conditions', $txt);
         $this->assertStringContainsString('guest_mandate_required', $txt);
-        $this->assertStringContainsString('A preview is a quote, not an order', $txt);
+        $this->assertStringContainsString('A preview is a quote, not an order: the order is placed at complete_checkout.', $txt);
+        $this->assertStringContainsString('may need the buyer budget (payment mandate) if the store requires it', $txt);
     }
 
     public function test_llms_txt_omits_the_checkout_endpoint_when_it_cannot_be_derived(): void

@@ -30,6 +30,16 @@ class Trusteed_Catalog_Sync {
 	const BATCH_SIZE = 100;
 
 	/**
+	 * Option holding where the background full sync is (page, run id, last progress).
+	 */
+	const FULL_SYNC_STATE = 'agenticmcp_full_sync_state';
+
+	/**
+	 * Seconds without progress after which a background full sync starts over.
+	 */
+	const FULL_SYNC_STALE_AFTER = 86400;
+
+	/**
 	 * API client instance.
 	 *
 	 * @since 1.0.0
@@ -170,10 +180,17 @@ class Trusteed_Catalog_Sync {
 			return;
 		}
 
+		$payload = $this->product_to_payload( $product );
+
+		if ( ! $this->is_sendable( $payload ) ) {
+			$this->log_skipped( array( $product_id ) );
+			return;
+		}
+
 		$response = $this->api_client->post(
 			'/api/v1/plugin/catalog/sync',
 			array(
-				'products' => array( $this->product_to_payload( $product ) ),
+				'products' => array( $payload ),
 			)
 		);
 
@@ -219,10 +236,10 @@ class Trusteed_Catalog_Sync {
 	}
 
 	/**
-	 * Perform a full catalog sync.
+	 * Perform a full catalog sync in this request (the settings page button).
 	 *
-	 * Paginates through all published WooCommerce products in batches
-	 * and sends each batch to the API.
+	 * Paginates through all published WooCommerce products in batches and sends
+	 * each batch to the API. It supersedes the background sync.
 	 *
 	 * @since 1.0.0
 	 *
@@ -237,97 +254,233 @@ class Trusteed_Catalog_Sync {
 	 * }
 	 */
 	public function sync_full_catalog() {
+		// El botón sustituye a la cadena en curso y frena al latido para que no se solapen.
+		delete_option( self::FULL_SYNC_STATE );
+		if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+			wp_clear_scheduled_hook( Trusteed_Heartbeat::FULL_SYNC_HOOK );
+		}
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( Trusteed_Heartbeat::FULL_SYNC_HOOK, array(), 'trusteed' );
+		}
+		set_transient( 'agenticmcp_full_sync_pause', 1, Trusteed_Heartbeat::FULL_SYNC_MAX_AGE );
+
 		$page          = 1;
 		$total_synced  = 0;
+		$total_skipped = 0;
 		$total_created = 0;
 		$total_updated = 0;
 		$total_errors  = 0;
 
-		while ( true ) {
-			$products = wc_get_products(
-				array(
-					'limit'  => self::BATCH_SIZE,
-					'page'   => $page,
-					'status' => 'publish',
-					'return' => 'objects',
-				)
-			);
+		do {
+			$batch          = $this->send_page( $page++ );
+			$total_synced  += $batch['sent'];
+			$total_skipped += $batch['skipped'];
+			$total_created += $batch['created'];
+			$total_updated += $batch['updated'];
+			$total_errors  += $batch['failed'] ? 1 : 0;
+			// Fewer products than a batch means the end was reached.
+		} while ( self::BATCH_SIZE === $batch['found'] );
 
-			if ( empty( $products ) ) {
-				break;
-			}
-
-			$payloads = array();
-			foreach ( $products as $product ) {
-				$payloads[] = $this->product_to_payload( $product );
-			}
-
-			$response = $this->api_client->post(
-				'/api/v1/plugin/catalog/sync',
-				array(
-					'products' => $payloads,
-				)
-			);
-
-			if ( is_wp_error( $response ) ) {
-				$total_errors++;
-				Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog WP_Error page=%d: %s', $page, $response->get_error_message() ) );
-			} else {
-				$status_code = isset( $response['status'] ) ? absint( $response['status'] ) : 0;
-
-				if ( $status_code >= 400 || $status_code < 200 ) {
-					$total_errors++;
-					Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog HTTP %d page=%d batch_size=%d', $status_code, $page, count( $payloads ) ) );
-				} else {
-					$total_synced += count( $payloads );
-
-					$body = isset( $response['body'] ) ? $response['body'] : $response;
-					$data = is_array( $body ) && isset( $body['data'] ) ? $body['data'] : $body;
-
-					if ( is_array( $data ) && isset( $data['created'] ) ) {
-						$total_created += absint( $data['created'] );
-					}
-					if ( is_array( $data ) && isset( $data['updated'] ) ) {
-						$total_updated += absint( $data['updated'] );
-					}
-				}
-			}
-
-			// If fewer products than batch size, we've reached the end.
-			if ( count( $products ) < self::BATCH_SIZE ) {
-				break;
-			}
-
-			$page++;
-		}
-
-		// F3.T6 — Gap #6 honest sync error reporting.
-		// `agenticmcp_last_sync_attempt` always updates (audit trail).
-		// `agenticmcp_last_sync_success` only updates when all batches succeeded.
-		// `agenticmcp_last_sync` (legacy) is kept in sync with success for backward-compat UI.
-		$last_sync_attempt  = gmdate( 'c' );
 		$is_full_success    = ( 0 === $total_errors );
 		$prior_last_success = get_option( 'agenticmcp_last_sync_success', null );
-		$last_sync_success  = $is_full_success ? $last_sync_attempt : $prior_last_success;
-
-		update_option( 'agenticmcp_last_sync_attempt', $last_sync_attempt );
-
-		if ( $is_full_success ) {
-			update_option( 'agenticmcp_last_sync_success', $last_sync_attempt );
-			update_option( 'agenticmcp_last_sync', $last_sync_attempt );
-		}
+		$last_sync_attempt  = $this->record_full_sync( $is_full_success );
 
 		return array(
 			'total_synced'      => $total_synced,
+			'total_skipped'     => $total_skipped,
 			'total_created'     => $total_created,
 			'total_updated'     => $total_updated,
 			'total_errors'      => $total_errors,
 			'last_sync_attempt' => $last_sync_attempt,
-			'last_sync_success' => $last_sync_success,
+			'last_sync_success' => $is_full_success ? $last_sync_attempt : $prior_last_success,
 			// Legacy field — equals last_sync_success when all batches passed,
 			// otherwise null (preserves prior behaviour for already-green stores).
 			'last_sync'         => $is_full_success ? $last_sync_attempt : null,
 		);
+	}
+
+	/**
+	 * Background full sync: one page per Action Scheduler (or WP-Cron) run.
+	 *
+	 * Each run sends one batch and queues the next one without arguments; the
+	 * position lives in an option, so a run that dies or a batch that fails is
+	 * resumed at that page by a later heartbeat. Only the last page marks success.
+	 *
+	 * @since 2.5.19
+	 *
+	 * @return void
+	 */
+	public function sync_full_catalog_step() {
+		if ( ! $this->is_connected() ) {
+			delete_option( self::FULL_SYNC_STATE );
+			return;
+		}
+
+		$state = get_option( self::FULL_SYNC_STATE );
+
+		if ( ! is_array( $state ) || time() - $state['started'] >= self::FULL_SYNC_STALE_AFTER ) {
+			$state = array(
+				'page'    => 1,
+				'run'     => uniqid( '', true ),
+				'started' => time(),
+			);
+			update_option( self::FULL_SYNC_STATE, $state, false );
+		}
+
+		$batch = $this->send_page( $state['page'] );
+
+		// The button or a disconnect may have removed the state while this batch was in flight.
+		if ( function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( self::FULL_SYNC_STATE, 'options' );
+		}
+		$current = get_option( self::FULL_SYNC_STATE );
+		if ( ! is_array( $current ) || $current['run'] !== $state['run'] ) {
+			return;
+		}
+
+		if ( $batch['failed'] ) {
+			$this->record_full_sync( false );
+			return;
+		}
+
+		if ( self::BATCH_SIZE !== $batch['found'] ) {
+			delete_option( self::FULL_SYNC_STATE );
+			$this->record_full_sync( true );
+			return;
+		}
+
+		$next = array_merge(
+			$state,
+			array(
+				'page'    => $state['page'] + 1,
+				'started' => time(),
+			)
+		);
+		update_option( self::FULL_SYNC_STATE, $next, false );
+
+		// No "already scheduled" check: the running action would match itself.
+		if ( function_exists( 'as_enqueue_async_action' ) ) {
+			as_enqueue_async_action( Trusteed_Heartbeat::FULL_SYNC_HOOK, array(), 'trusteed' );
+			return;
+		}
+		wp_schedule_single_event( time() + 5, Trusteed_Heartbeat::FULL_SYNC_HOOK );
+	}
+
+	/**
+	 * Send one page of published products, leaving out those the API would reject.
+	 *
+	 * @param int $page Page number, from 1.
+	 *
+	 * @return array{found:int, sent:int, skipped:int, created:int, updated:int, failed:bool}
+	 */
+	private function send_page( $page ) {
+		$products = wc_get_products(
+			array(
+				'limit'   => self::BATCH_SIZE,
+				'page'    => $page,
+				'status'  => 'publish',
+				'return'  => 'objects',
+				// Stable order: products published mid-sync land on the last page.
+				'orderby' => 'ID',
+				'order'   => 'ASC',
+			)
+		);
+
+		$payloads = array();
+		$skipped  = array();
+		foreach ( (array) $products as $product ) {
+			$payload = $this->product_to_payload( $product );
+			if ( $this->is_sendable( $payload ) ) {
+				$payloads[] = $payload;
+			} else {
+				$skipped[] = $product->get_id();
+			}
+		}
+
+		$batch = array(
+			'found'   => count( (array) $products ),
+			'sent'    => 0,
+			'skipped' => count( $skipped ),
+			'created' => 0,
+			'updated' => 0,
+			'failed'  => false,
+		);
+
+		if ( $skipped ) {
+			$this->log_skipped( $skipped );
+		}
+
+		// The API rejects an empty batch.
+		if ( ! $payloads ) {
+			return $batch;
+		}
+
+		$response = $this->api_client->post( '/api/v1/plugin/catalog/sync', array( 'products' => $payloads ) );
+
+		if ( is_wp_error( $response ) ) {
+			Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog WP_Error page=%d: %s', $page, $response->get_error_message() ) );
+			return array_merge( $batch, array( 'failed' => true ) );
+		}
+
+		$status_code = isset( $response['status'] ) ? absint( $response['status'] ) : 0;
+
+		if ( $status_code >= 400 || $status_code < 200 ) {
+			Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog HTTP %d page=%d batch_size=%d', $status_code, $page, count( $payloads ) ) );
+			return array_merge( $batch, array( 'failed' => true ) );
+		}
+
+		$body = isset( $response['body'] ) ? $response['body'] : $response;
+		$data = is_array( $body ) && isset( $body['data'] ) ? $body['data'] : $body;
+
+		return array_merge(
+			$batch,
+			array(
+				'sent'    => count( $payloads ),
+				'created' => is_array( $data ) && isset( $data['created'] ) ? absint( $data['created'] ) : 0,
+				'updated' => is_array( $data ) && isset( $data['updated'] ) ? absint( $data['updated'] ) : 0,
+			)
+		);
+	}
+
+	/**
+	 * Whether the API schema accepts the product. One rejected item fails its whole batch.
+	 *
+	 * @param array $payload Product payload.
+	 *
+	 * @return bool
+	 */
+	private function is_sendable( array $payload ) {
+		return '' !== (string) $payload['price']
+			&& '' !== (string) $payload['name']
+			&& in_array( $payload['stock_status'], array( 'instock', 'outofstock', 'onbackorder' ), true );
+	}
+
+	/**
+	 * @param int[] $product_ids Products left out of the sync.
+	 *
+	 * @return void
+	 */
+	private function log_skipped( array $product_ids ) {
+		Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] skipped %d product(s) without price, name or a supported stock status: %s', count( $product_ids ), implode( ',', array_map( 'absint', $product_ids ) ) ) );
+	}
+
+	/**
+	 * Record a full sync attempt; success only advances when every batch passed.
+	 *
+	 * @param bool $success Whether the whole catalog was accepted.
+	 *
+	 * @return string ISO 8601 time of the attempt.
+	 */
+	private function record_full_sync( $success ) {
+		// F3.T6 — `attempt` always updates (audit trail); `success` and the legacy
+		// `agenticmcp_last_sync` (settings UI) only when all batches succeeded.
+		$now = gmdate( 'c' );
+		update_option( 'agenticmcp_last_sync_attempt', $now );
+		if ( $success ) {
+			update_option( 'agenticmcp_last_sync_success', $now );
+			update_option( 'agenticmcp_last_sync', $now );
+		}
+		return $now;
 	}
 
 	/**
@@ -391,13 +544,23 @@ class Trusteed_Catalog_Sync {
 			return;
 		}
 
-		if ( 0 === $synced ) {
+		$skipped = isset( $results['total_skipped'] ) ? (int) $results['total_skipped'] : 0;
+
+		if ( 0 === $synced && 0 === $skipped ) {
 			$message = __( 'There are no published products to sync.', 'trusteed-for-woocommerce' );
 		} else {
 			$message = sprintf(
 				/* translators: %d: number of products. */
 				__( '%d product(s) synced to Trusteed.', 'trusteed-for-woocommerce' ),
 				$synced
+			);
+		}
+
+		if ( $skipped > 0 ) {
+			$message .= ' ' . sprintf(
+				/* translators: %d: number of products. */
+				__( '%d product(s) were skipped: no price, no name or an unsupported stock status.', 'trusteed-for-woocommerce' ),
+				$skipped
 			);
 		}
 

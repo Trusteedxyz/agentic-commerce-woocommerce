@@ -144,6 +144,7 @@ $agenticmcp_options = array(
 	'agenticmcp_last_sync',
 	'agenticmcp_last_sync_attempt',
 	'agenticmcp_last_sync_success',
+	'agenticmcp_full_sync_state',
 	'agenticmcp_webhook_secret',
 	'agenticmcp_last_billing_event_id',
 	'agenticmcp_trial_ends_at',

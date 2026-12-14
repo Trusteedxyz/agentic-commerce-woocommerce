@@ -12,14 +12,15 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 
 ### Changed
 
-- The store now re-sends its catalog on its own: after the hourly check-in, if the last successful full sync is more than about 4.5 hours old, a full sync is queued in the background (Action Scheduler, or WP-Cron if it is not available). It relies on your site's scheduled tasks running. Uninstalling removes the queued task.
+- The store now re-sends its catalog on its own: after the hourly check-in, if the last successful full sync is more than about 4.5 hours old, a full sync is queued in the background (Action Scheduler, or WP-Cron if it is not available). It runs one batch of 100 products per background task, stops at the first batch that fails and resumes from there. It relies on your site's scheduled tasks running. Uninstalling removes the queued task.
 - Returns page: if you have not picked one in the Trusteed settings (or it is not published), the plugin now uses the WooCommerce "Refund and returns" page set in WooCommerce > Settings > Advanced, if published.
-- /llms.txt on your store now tells AI agents which address to use to search, which one to buy, in what order, and that a guest purchase needs the buyer's budget.
+- /llms.txt on your store now tells AI agents which address to use to search, which one to buy, in what order, and that a guest purchase may need the buyer's budget.
 - Two labels in the panel now say that those agent actions read the Trusteed site, not your store: "Look up the Trusteed site map" and "Read a Trusteed page".
 - The plugin is free of charge. The plan row and upgrade banner in the settings page, and the expired subscription notice, are gone.
 
 ### Fixed
 
+- A product with no price, no name or a custom stock status is now left out of the sync and counted, instead of making the whole batch of 100 fail.
 - If the hourly check-in is rejected by the server (an error answer, 4xx or 5xx), it now counts as a failure and is written to the logs.
 - Browser AI agents that read the checkout tools natively now receive the description of the fields each tool expects.
 

@@ -102,6 +102,7 @@ if (!class_exists('Trusteed_Api_Client')) {
     }
 }
 
+require_once __DIR__ . '/../../includes/class-heartbeat.php';
 require_once __DIR__ . '/../../includes/class-catalog-sync.php';
 
 use PHPUnit\Framework\TestCase;
