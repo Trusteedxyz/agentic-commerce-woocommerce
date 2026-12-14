@@ -96,7 +96,7 @@ Your store must also meet two conditions, or the connection is refused:
    <!-- Screenshot reference: settings-connect-form.png -->
 
 3. Click **"Connect my store"**
-4. Wait a few seconds. The page reloads and shows a **green "Connected" badge**, your plan and your store's **MCP endpoint**
+4. Wait a few seconds. The page reloads and shows a **green "Connected" badge**, and your store's **MCP endpoint**
 
    <!-- Screenshot reference: settings-connected-badge.png -->
 
@@ -153,7 +153,7 @@ After the initial sync, verify that your store is properly connected:
 Go to **WooCommerce > Trusteed**. You should see:
 
 - A **green "Connected" badge**
-- Your **plan** and your store's **MCP endpoint**
+- Your store's **MCP endpoint**
 
 ### Check 2: Your catalog is visible to agents
 
@@ -249,8 +249,6 @@ If you need help or have questions:
 - **Documentation:** [trusteed.xyz/docs](https://trusteed.xyz/docs)
 - **Email:** support@trusteed.xyz
 - **Response time:** Within 24 hours on business days
-- **Free tier support:** Email only
-- **Growth/Pro/Enterprise support:** Priority email with guaranteed SLA
 
 When contacting support, please include:
 

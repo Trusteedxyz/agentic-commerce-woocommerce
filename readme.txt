@@ -55,9 +55,9 @@ Yes. Full compatibility with High-Performance Order Storage is declared and test
 
 Once connected, your store exposes these MCP tools to agents: `search_products`, `browse_categories`, `get_product_details`, and `create_cart` (with native WooCommerce checkout redirect).
 
-= Do I need a paid plan? =
+= Do I have to pay? =
 
-No. The free tier gives you full catalog sync and AI agent access for one store. Paid plans (Growth, Pro, Enterprise) add analytics, white-label features, higher rate limits, and multi-store support.
+No. You get full catalog sync and AI agent access for your store.
 
 = Which AI agents work with this? =
 
