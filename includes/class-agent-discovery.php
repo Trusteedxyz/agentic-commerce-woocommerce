@@ -129,7 +129,7 @@ final class Trusteed_Agent_Discovery {
 		if ( '' !== $checkout ) {
 			$lines[] = "- Checkout MCP endpoint: {$checkout}";
 		}
-		$lines[] = '- Sequence: on the discovery endpoint, create_agent_credential and search_products; on the checkout endpoint, create_cart, get_shipping_rates, select_shipping_option, quote_checkout, preview_checkout, then complete_checkout once the buyer has approved.';
+		$lines[] = '- Sequence: on the discovery endpoint, create_agent_credential (where the store accepts guest agent purchases) and search_products; on the checkout endpoint, create_cart, get_shipping_rates, select_shipping_option, quote_checkout, preview_checkout, then complete_checkout once the buyer has approved. Where it does not, checkout needs an OAuth 2.1 client-credentials token registered in advance for the agent operator.';
 		$lines[] = '- Before the first write, get_checkout_conditions (served on both endpoints) says what this store asks of a checkout made through these tools. Limits are in minor units of the store currency.';
 		$lines[] = '- With a guest credential, preview_checkout may need the buyer budget (payment mandate) if the store requires it; without it the answer is then guest_mandate_required. A preview is a quote, not an order: the order is placed at complete_checkout.';
 		$lines[] = '- Checkout guide: ' . self::CHECKOUT_GUIDE;

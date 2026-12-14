@@ -36,6 +36,8 @@ final class AgentDiscoveryTest extends TestCase
         }
         $this->assertStringContainsString('get_checkout_conditions', $txt);
         $this->assertStringContainsString('guest_mandate_required', $txt);
+        $this->assertStringContainsString('create_agent_credential (where the store accepts guest agent purchases)', $txt);
+        $this->assertStringContainsString('Where it does not, checkout needs an OAuth 2.1 client-credentials token registered in advance for the agent operator.', $txt);
         $this->assertStringContainsString('A preview is a quote, not an order: the order is placed at complete_checkout.', $txt);
         $this->assertStringContainsString('may need the buyer budget (payment mandate) if the store requires it', $txt);
     }
