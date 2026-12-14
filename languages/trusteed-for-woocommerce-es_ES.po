@@ -227,19 +227,6 @@ msgstr "Respuesta JSON no válida de %1$s: %2$s"
 msgid "API error %1$d: %2$s"
 msgstr "Error de API %1$d: %2$s"
 
-#: includes/class-billing-webhooks.php:380
-msgid "Trusteed:"
-msgstr "Trusteed:"
-
-#: includes/class-billing-webhooks.php:384
-#, php-format
-msgid "Your %1$s subscription has expired. Your store is now on the FREE tier with limited features. %2$s to restore full functionality."
-msgstr "Tu suscripción %1$s ha caducado. Tu tienda está ahora en el plan gratuito con funciones limitadas. %2$s para restaurar la funcionalidad completa."
-
-#: includes/class-billing-webhooks.php:387
-msgid "Upgrade now"
-msgstr "Mejorar plan ahora"
-
 #: includes/class-settings.php:166
 msgid "Trusteed — enforcement is not configured. Click Reconnect to enable agent verification."
 msgstr "Trusteed — el enforcement no está configurado. Haz clic en Reconectar para activar la verificación de agentes."
@@ -329,10 +316,6 @@ msgstr "Estado"
 msgid "Connected"
 msgstr "Conectada"
 
-#: includes/class-settings.php:451
-msgid "Active plan"
-msgstr "Plan activo"
-
 #: includes/class-settings.php:459
 msgid "MCP Endpoint"
 msgstr "Endpoint MCP"
@@ -400,26 +383,6 @@ msgstr "el checkout normalmente sigue y la comprobación que faltó queda regist
 #: includes/class-settings.php:578
 msgid "Save mode"
 msgstr "Guardar modo"
-
-#: includes/class-settings.php:598
-msgid "Upgrade your plan"
-msgstr "Mejora tu plan"
-
-#: includes/class-settings.php:600
-msgid "Unlock More Features"
-msgstr "Desbloquea más funciones"
-
-#: includes/class-settings.php:602
-msgid "Upgrade to a paid plan to get higher rate limits, advanced analytics, and priority support for your AI agent integrations."
-msgstr "Mejora a un plan de pago para obtener límites más altos, analíticas avanzadas y soporte prioritario para tus integraciones con agentes de IA."
-
-#: includes/class-settings.php:610
-msgid "View Plans &amp; Pricing"
-msgstr "Ver planes y precios"
-
-#: includes/class-settings.php:611
-msgid "(opens in new tab)"
-msgstr "(se abre en una pestaña nueva)"
 
 #: includes/class-settings.php:632 includes/class-settings.php:738
 #: includes/class-settings.php:792 includes/class-settings.php:841

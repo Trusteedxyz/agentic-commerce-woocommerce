@@ -19,6 +19,32 @@ final class AgentDiscoveryTest extends TestCase
         $this->assertStringContainsString('may treat it as a human purchase', $txt);
     }
 
+    public function test_llms_txt_gives_the_checkout_endpoint_and_the_current_sequence(): void
+    {
+        $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://api.trusteed.xyz/xures/mcp/discovery');
+
+        $this->assertStringContainsString('Discovery MCP endpoint: https://api.trusteed.xyz/xures/mcp/discovery', $txt);
+        $this->assertStringContainsString('Checkout MCP endpoint: https://api.trusteed.xyz/xures/mcp/checkout', $txt);
+        // Orden: credencial -> producto -> carrito -> envío -> quote_checkout -> preview_checkout -> complete_checkout.
+        $order = array('create_agent_credential', 'search_products', 'create_cart', 'get_shipping_rates', 'select_shipping_option', 'quote_checkout', 'preview_checkout', 'complete_checkout');
+        $last  = -1;
+        foreach ($order as $tool) {
+            $pos = strpos($txt, $tool);
+            $this->assertNotFalse($pos, $tool);
+            $this->assertGreaterThan($last, $pos, $tool);
+            $last = $pos;
+        }
+        $this->assertStringContainsString('get_checkout_conditions', $txt);
+        $this->assertStringContainsString('guest_mandate_required', $txt);
+        $this->assertStringContainsString('A preview is a quote, not an order', $txt);
+    }
+
+    public function test_llms_txt_omits_the_checkout_endpoint_when_it_cannot_be_derived(): void
+    {
+        $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://trusteed.xyz/xures/mcp');
+        $this->assertStringNotContainsString('Checkout MCP endpoint', $txt);
+    }
+
     public function test_llms_txt_falls_back_to_a_name_when_the_site_has_none(): void
     {
         $this->assertStringStartsWith('# Store', Trusteed_Agent_Discovery::build_llms_txt('  ', 'https://x/mcp'));

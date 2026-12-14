@@ -253,21 +253,6 @@ msgstr ""
 msgid "API error %1$d: %2$s"
 msgstr ""
 
-#: includes/class-billing-webhooks.php:380
-msgid "Trusteed:"
-msgstr ""
-
-#: includes/class-billing-webhooks.php:384
-#, php-format
-msgid ""
-"Your %1$s subscription has expired. Your store is now on the FREE tier with "
-"limited features. %2$s to restore full functionality."
-msgstr ""
-
-#: includes/class-billing-webhooks.php:387
-msgid "Upgrade now"
-msgstr ""
-
 #: includes/class-settings.php:166
 msgid ""
 "Trusteed — enforcement is not configured. Click Reconnect to enable agent "
@@ -369,10 +354,6 @@ msgstr ""
 msgid "Connected"
 msgstr ""
 
-#: includes/class-settings.php:451
-msgid "Active plan"
-msgstr ""
-
 #: includes/class-settings.php:459
 msgid "MCP Endpoint"
 msgstr ""
@@ -445,28 +426,6 @@ msgstr ""
 
 #: includes/class-settings.php:578
 msgid "Save mode"
-msgstr ""
-
-#: includes/class-settings.php:598
-msgid "Upgrade your plan"
-msgstr ""
-
-#: includes/class-settings.php:600
-msgid "Unlock More Features"
-msgstr ""
-
-#: includes/class-settings.php:602
-msgid ""
-"Upgrade to a paid plan to get higher rate limits, advanced analytics, and "
-"priority support for your AI agent integrations."
-msgstr ""
-
-#: includes/class-settings.php:610
-msgid "View Plans &amp; Pricing"
-msgstr ""
-
-#: includes/class-settings.php:611
-msgid "(opens in new tab)"
 msgstr ""
 
 #: includes/class-settings.php:632 includes/class-settings.php:738

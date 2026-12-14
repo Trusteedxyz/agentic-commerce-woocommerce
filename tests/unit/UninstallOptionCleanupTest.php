@@ -47,6 +47,8 @@ final class UninstallOptionCleanupTest extends TestCase
         'woocommerce-ppcp-data-common',
         'woocommerce-ppcp-settings',
         'woocommerce_tax_display_shop',
+        // Página nativa de devoluciones de WooCommerce: el latido la lee, no es nuestra.
+        'woocommerce_refund_returns_page_id',
         // Formato de fecha y hora del sitio (WordPress): la nota privada del pedido (AB4) escribe la hora con él.
         'date_format',
         'time_format',

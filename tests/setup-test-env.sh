@@ -15,7 +15,7 @@ npx wp-env run cli wp wc product create --name="Test Headphones" --regular_price
 npx wp-env run cli wp wc product create --name="Test Book" --regular_price=19.99 --sku="TEST-BOOK-001" --stock_quantity=200 --manage_stock=true --user=1
 
 # Set plugin options (simulate a connected store)
-npx wp-env run cli wp option update agenticmcp_api_key "sk_test_wp_env_testing_key_12345"
+npx wp-env run cli wp option update agenticmcp_api_key "not-a-real-wp-env-key"
 npx wp-env run cli wp option update agenticmcp_store_slug "test-wp-store"
 npx wp-env run cli wp option update agenticmcp_mcp_endpoint "https://agenticmcpstores-production.up.railway.app/test-wp-store/mcp"
 npx wp-env run cli wp option update agenticmcp_tier "FREE"

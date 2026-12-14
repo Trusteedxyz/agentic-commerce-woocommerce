@@ -4,6 +4,27 @@ All notable changes to Trusteed Agentic Commerce for WooCommerce are documented 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Dates are the release date where a GitHub release exists; otherwise the date the version first appears in the public repository history.
 
+## [2.5.19] - 2026-12-14
+
+### Added
+
+- Your store's own domain now serves the discovery documents Trusteed generates for it, so AI agents can find them there: /.well-known/ucp, /.well-known/ucp-capabilities.json and /.well-known/agent-card.json. Copies are cached for 5 minutes and only answered when nothing else on your site serves that address. Your web server must pass /.well-known/ requests to WordPress.
+
+### Changed
+
+- The store now re-sends its catalog on its own: after the hourly check-in, if the last successful full sync is more than about 4.5 hours old, a full sync is queued in the background (Action Scheduler, or WP-Cron if it is not available). It relies on your site's scheduled tasks running. Uninstalling removes the queued task.
+- Returns page: if you have not picked one in the Trusteed settings (or it is not published), the plugin now uses the WooCommerce "Refund and returns" page set in WooCommerce > Settings > Advanced, if published.
+- /llms.txt on your store now tells AI agents which address to use to search, which one to buy, in what order, and that a guest purchase needs the buyer's budget.
+- Two labels in the panel now say that those agent actions read the Trusteed site, not your store: "Look up the Trusteed site map" and "Read a Trusteed page".
+- The plugin is free of charge. The plan row and upgrade banner in the settings page, and the expired subscription notice, are gone.
+
+### Fixed
+
+- If the hourly check-in is rejected by the server (an error answer, 4xx or 5xx), it now counts as a failure and is written to the logs.
+- Browser AI agents that read the checkout tools natively now receive the description of the fields each tool expects.
+
+No database or settings changes: there is nothing to run after updating.
+
 ## [2.5.18] - 2026-12-10
 
 ### Added

@@ -95,6 +95,32 @@ final class HeartbeatPolicyPagesTest extends TestCase
         );
     }
 
+    public function test_returns_falls_back_to_the_native_woocommerce_refund_page_when_published(): void
+    {
+        // Sin elección en Trusteed, la página nativa de WooCommerce (Ajustes > Avanzado) es una elección explícita del comercio.
+        $GLOBALS['__amcp_options_store']['woocommerce_refund_returns_page_id'] = '13';
+        $pages = Trusteed_Heartbeat::policy_pages();
+        $this->assertCount(1, $pages);
+        $this->assertSame('returns', $pages[0]['type']);
+        $this->assertSame('https://tienda.example/devoluciones/', $pages[0]['url']);
+
+        // La elección en Trusteed gana sobre la nativa; una nativa en borrador no se manda.
+        $GLOBALS['__amcp_options_store']['trusteed_returns_page_id'] = '13';
+        $GLOBALS['__amcp_options_store']['woocommerce_refund_returns_page_id'] = '12';
+        $this->assertSame('https://tienda.example/devoluciones/', Trusteed_Heartbeat::policy_pages()[0]['url']);
+        unset($GLOBALS['__amcp_options_store']['trusteed_returns_page_id']);
+        $this->assertSame([], Trusteed_Heartbeat::policy_pages());
+    }
+
+    public function test_returns_falls_back_to_native_page_when_the_chosen_one_is_not_published(): void
+    {
+        $GLOBALS['__amcp_options_store']['trusteed_returns_page_id'] = '12'; // borrador
+        $GLOBALS['__amcp_options_store']['woocommerce_refund_returns_page_id'] = '13';
+        $pages = Trusteed_Heartbeat::policy_pages();
+        $this->assertCount(1, $pages);
+        $this->assertSame('https://tienda.example/devoluciones/', $pages[0]['url']);
+    }
+
     public function test_returns_is_not_guessed_and_unpublished_choice_is_omitted(): void
     {
         // La página existe y se llama «Devoluciones», pero el comercio no la eligió: no se manda.

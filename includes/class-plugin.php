@@ -150,6 +150,7 @@ class Trusteed_Plugin {
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-api-client.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-domain-challenge.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-agent-discovery.php';
+		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-well-known-mirror.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-disconnect.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-catalog-sync.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-cart-bridge.php';
@@ -295,6 +296,9 @@ class Trusteed_Plugin {
 		// 2.5.3 — `/llms.txt` y `<link>` que dicen dónde comprar como agente.
 		( new Trusteed_Agent_Discovery() )->init();
 
+		// 2.5.19 — documentos `/.well-known/` de la tienda en su propio dominio.
+		( new Trusteed_Well_Known_Mirror() )->init();
+
 		// REST API endpoints for cart bridge and billing webhooks.
 		add_action( 'rest_api_init', array( $this->cart_bridge, 'register_routes' ) );
 		add_action( 'rest_api_init', array( $this->billing_webhooks, 'register_routes' ) );
@@ -317,6 +321,9 @@ class Trusteed_Plugin {
 		add_action( Trusteed_Catalog_Sync::SYNC_HOOK, array( $this->catalog_sync, 'sync_product' ), 10, 1 );
 		add_action( 'woocommerce_delete_product', array( $this->catalog_sync, 'on_product_delete' ), 10, 1 );
 		add_action( 'woocommerce_trash_product', array( $this->catalog_sync, 'on_product_delete' ), 10, 1 );
+
+		// 2.5.19 — sync completo que encola el latido cuando el catálogo envejece.
+		add_action( Trusteed_Heartbeat::FULL_SYNC_HOOK, array( $this->catalog_sync, 'sync_full_catalog' ) );
 
 		// AJAX handler for manual catalog sync from settings page.
 		add_action( 'wp_ajax_agenticmcp_sync_catalog', array( $this->catalog_sync, 'ajax_sync_catalog' ) );

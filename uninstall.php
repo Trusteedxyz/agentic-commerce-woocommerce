@@ -191,8 +191,12 @@ foreach ( $agenticmcp_options as $option ) {
 }
 
 // Scheduled events (heartbeat, capabilities report) must not outlive the plugin.
+if ( function_exists( 'as_unschedule_all_actions' ) ) {
+	as_unschedule_all_actions( 'trusteed_full_catalog_sync' );
+}
+
 if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
-	foreach ( array( 'trusteed_heartbeat_hourly', 'trusteed_capabilities_report_daily', 'trusteed_capabilities_report_deferred' ) as $trusteed_cron_hook ) {
+	foreach ( array( 'trusteed_heartbeat_hourly', 'trusteed_full_catalog_sync', 'trusteed_capabilities_report_daily', 'trusteed_capabilities_report_deferred' ) as $trusteed_cron_hook ) {
 		wp_clear_scheduled_hook( $trusteed_cron_hook );
 	}
 }

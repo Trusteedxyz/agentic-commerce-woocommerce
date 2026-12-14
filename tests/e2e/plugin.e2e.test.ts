@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const BASE_URL = process.env.WP_BASE_URL || "http://localhost:8081";
-const API_KEY = "sk_test_wp_env_testing_key_12345";
+const API_KEY = "not-a-real-wp-env-key";
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "password";
 const ADMIN_APP_PASS = process.env.WP_APP_PASS || "G4Vc66fwkylzsp9FS7xRgSIz";
@@ -72,9 +72,6 @@ test.describe("Settings Page", () => {
     await expect(
       page.locator(".agenticmcp-badge--success").first()
     ).toBeVisible();
-
-    // Plan badge must show a tier (FREE, GROWTH, PRO, or ENTERPRISE)
-    await expect(page.locator(".agenticmcp-badge--info").first()).toBeVisible();
   });
 });
 

@@ -7,6 +7,9 @@
  * latido deja una fila `sync_logs` success por hora, sin tocar el catálogo.
  * Mismo credencial (`X-AgenticMCP-Key`) que el sync. Fallos: log, nunca fatal.
  *
+ * 2.5.19: el latido no confirma el catálogo por sí mismo. Si el último sync
+ * completo correcto es viejo, encola uno y es ese sync el que refresca la fecha.
+ *
  * @package Trusteed
  * @since   2.4.2 (taxConfig: 2.4.3, policyPages: 2.4.8, returns/source: 2.5.11)
  */
@@ -20,8 +23,20 @@ class Trusteed_Heartbeat {
 	public const HOOK     = 'trusteed_heartbeat_hourly';
 	public const ENDPOINT = '/api/v1/plugin/heartbeat';
 
+	/** Sync completo en segundo plano (`Trusteed_Catalog_Sync::sync_full_catalog`). */
+	public const FULL_SYNC_HOOK = 'trusteed_full_catalog_sync';
+
+	/**
+	 * Edad del último sync correcto a partir de la cual se repite. 4,5 h y no 5:
+	 * con un latido horario, 5 h dispararía a las 6 h, ya en `stale`.
+	 */
+	public const FULL_SYNC_MAX_AGE = 16200;
+
 	/** Opción con el ID de la página de devoluciones/desistimiento que elige el comercio. */
 	public const RETURNS_OPTION = 'trusteed_returns_page_id';
+
+	/** Página nativa «Reembolsos y devoluciones» de WooCommerce (Ajustes > Avanzado). */
+	public const WC_REFUND_RETURNS_OPTION = 'woocommerce_refund_returns_page_id';
 
 	public static function register(): void {
 		add_action( self::HOOK, array( self::class, 'send' ) );
@@ -37,6 +52,10 @@ class Trusteed_Heartbeat {
 
 	public static function unschedule(): void {
 		wp_clear_scheduled_hook( self::HOOK );
+		wp_clear_scheduled_hook( self::FULL_SYNC_HOOK );
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( self::FULL_SYNC_HOOK, array(), 'trusteed' );
+		}
 	}
 
 	/**
@@ -66,13 +85,17 @@ class Trusteed_Heartbeat {
 		$sources = array(
 			'terms'   => 'woocommerce_terms_page_id',
 			'privacy' => 'wp_page_for_privacy_policy',
-			// No hay ajuste nativo de devoluciones en WooCommerce: es el que el
-			// comercio elige en Ajustes de Trusteed. Nunca se adivina por el título.
+			// La que el comercio elige en Ajustes de Trusteed; si no está publicada, la nativa
+			// de WooCommerce (Ajustes > Avanzado), también una elección suya. Nunca
+			// se adivina por el título.
 			'returns' => self::RETURNS_OPTION,
 		);
 		$pages   = array();
 		foreach ( $sources as $type => $option ) {
 			$id = (int) get_option( $option, 0 );
+			if ( 'returns' === $type && ( $id <= 0 || 'publish' !== get_post_status( $id ) ) ) {
+				$id = (int) get_option( self::WC_REFUND_RETURNS_OPTION, 0 );
+			}
 			if ( $id <= 0 || 'publish' !== get_post_status( $id ) ) {
 				continue;
 			}
@@ -106,6 +129,32 @@ class Trusteed_Heartbeat {
 	}
 
 	/**
+	 * Encola un sync completo si el último correcto es viejo o no existe.
+	 * Deduplicado: Action Scheduler si está, evento único de wp-cron si no.
+	 */
+	public static function maybe_enqueue_full_sync(): void {
+		$last = strtotime( (string) get_option( 'agenticmcp_last_sync_success', '' ) );
+		if ( false !== $last && time() - $last < self::FULL_SYNC_MAX_AGE ) {
+			return;
+		}
+		// Un sync que falla o muere por tiempo no avanza la fecha: sin esta pausa se repetiría en cada latido.
+		if ( get_transient( 'agenticmcp_full_sync_pause' ) ) {
+			return;
+		}
+		set_transient( 'agenticmcp_full_sync_pause', 1, self::FULL_SYNC_MAX_AGE );
+		if ( function_exists( 'as_enqueue_async_action' ) ) {
+			if ( function_exists( 'as_has_scheduled_action' ) && as_has_scheduled_action( self::FULL_SYNC_HOOK, array(), 'trusteed' ) ) {
+				return;
+			}
+			as_enqueue_async_action( self::FULL_SYNC_HOOK, array(), 'trusteed' );
+			return;
+		}
+		if ( ! wp_next_scheduled( self::FULL_SYNC_HOOK ) ) {
+			wp_schedule_single_event( time() + 5, self::FULL_SYNC_HOOK );
+		}
+	}
+
+	/**
 	 * Envía el latido. Devuelve true si la API respondió 2xx.
 	 */
 	public static function send(): bool {
@@ -118,6 +167,13 @@ class Trusteed_Heartbeat {
 				Trusteed_Logger::error( '[trusteed.heartbeat] failed: ' . $response->get_error_message() );
 				return false;
 			}
+			// Un 4xx sin mensaje llega como array, no como WP_Error.
+			$status = (int) ( $response['status'] ?? 0 );
+			if ( $status < 200 || $status >= 300 ) {
+				Trusteed_Logger::error( '[trusteed.heartbeat] failed: HTTP ' . $status );
+				return false;
+			}
+			self::maybe_enqueue_full_sync();
 			return true;
 		} catch ( \Throwable $e ) {
 			Trusteed_Logger::error( '[trusteed.heartbeat] exception: ' . get_class( $e ) );

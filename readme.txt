@@ -4,7 +4,7 @@ Tags: ai, mcp, agentic-commerce, ai-agents, product-search, chatgpt, claude, ai-
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.18
+Stable tag: 2.5.19
 WC requires at least: 8.0
 WC tested up to: 11.0
 License: GPLv2 or later
@@ -150,6 +150,16 @@ Investigating the report surfaced something it did not flag: an OAuth scope (mcp
 == Changelog ==
 
 Full history: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
+= 2.5.19 =
+* Added: Your store's own domain now serves the discovery documents Trusteed generates for it, so AI agents can find them there: /.well-known/ucp, /.well-known/ucp-capabilities.json and /.well-known/agent-card.json. Copies are cached for 5 minutes and only answered when nothing else on your site serves that address. Your web server must pass /.well-known/ requests to WordPress.
+* Changed: The store now re-sends its catalog on its own: after the hourly check-in, if the last successful full sync is more than about 4.5 hours old, a full sync is queued in the background (Action Scheduler, or WP-Cron if it is not available). It relies on your site's scheduled tasks running. Uninstalling removes the queued task.
+* Changed: Returns page: if you have not picked one in the Trusteed settings (or it is not published), the plugin now uses the WooCommerce "Refund and returns" page set in WooCommerce > Settings > Advanced, if published.
+* Changed: /llms.txt on your store now tells AI agents which address to use to search, which one to buy, in what order, and that a guest purchase needs the buyer's budget.
+* Changed: Two labels in the panel now say that those agent actions read the Trusteed site, not your store: "Look up the Trusteed site map" and "Read a Trusteed page".
+* Changed: The plugin is free of charge. The plan row and upgrade banner in the settings page, and the expired subscription notice, are gone.
+* Fixed: If the hourly check-in is rejected by the server (an error answer, 4xx or 5xx), it now counts as a failure and is written to the logs.
+* Fixed: Browser AI agents that read the checkout tools natively now receive the description of the fields each tool expects.
 
 = 2.5.18 =
 * Added: new "Agencies with access" tab in the panel Settings: you see which agencies can view your store's data, when each one last accessed it and its access log. You can confirm a pending access or withdraw it whenever you want.

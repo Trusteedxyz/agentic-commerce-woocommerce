@@ -87,12 +87,6 @@
 	color: #721c24;
 }
 
-/* Blue — contrast ratio ~6.4:1 on white */
-.agenticmcp-badge--info {
-	background: #cce5ff;
-	color: #004085;
-}
-
 /* ----------------------------------------------------------------
    Action buttons row
    ---------------------------------------------------------------- */
@@ -124,34 +118,6 @@
 	color: #50575e;
 	cursor: default;
 	border-color: #c3c4c7;
-}
-
-/* ----------------------------------------------------------------
-   Upgrade CTA banner
-   ---------------------------------------------------------------- */
-
-.agenticmcp-upgrade-cta {
-	margin-top: 24px;
-	padding: 20px 24px;
-	background: linear-gradient(135deg, #f0f6fc 0%, #e8f0fe 100%);
-	border: 1px solid #2271b1;
-	border-radius: 4px;
-	border-left-width: 4px;
-}
-
-.agenticmcp-upgrade-cta h3 {
-	margin-top: 0;
-	margin-bottom: 8px;
-	color: #1d2327;
-}
-
-.agenticmcp-upgrade-cta p {
-	margin-bottom: 16px;
-	color: #50575e;
-}
-
-.agenticmcp-upgrade-cta .button-primary {
-	text-decoration: none;
 }
 
 /* ----------------------------------------------------------------

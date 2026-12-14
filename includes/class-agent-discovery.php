@@ -109,25 +109,41 @@ final class Trusteed_Agent_Discovery {
 		return '' !== $own_path && $request_path === $own_path;
 	}
 
+	/** Endpoint del bucket de checkout, hermano del de descubrimiento; '' si no se puede derivar. */
+	public static function checkout_endpoint( string $mcp_endpoint ): string {
+		return preg_match( '#/mcp/discovery/?$#', $mcp_endpoint ) ? (string) preg_replace( '#/mcp/discovery/?$#', '/mcp/checkout', $mcp_endpoint ) : '';
+	}
+
 	public static function build_llms_txt( string $site_name, string $mcp_endpoint ): string {
-		$name = '' !== trim( $site_name ) ? trim( $site_name ) : 'Store';
+		$name     = '' !== trim( $site_name ) ? trim( $site_name ) : 'Store';
+		$checkout = self::checkout_endpoint( $mcp_endpoint );
+		$lines    = array(
+			"# {$name}",
+			'',
+			'> Store connected to Trusteed. AI agents should buy through the MCP checkout tools, not by pressing the buttons of this website.',
+			'',
+			'## Buy as an agent',
+			'',
+			"- Discovery MCP endpoint: {$mcp_endpoint}",
+		);
+		if ( '' !== $checkout ) {
+			$lines[] = "- Checkout MCP endpoint: {$checkout}";
+		}
+		$lines[] = '- Sequence: on the discovery endpoint, create_agent_credential and search_products; on the checkout endpoint, create_cart, get_shipping_rates, select_shipping_option, quote_checkout, preview_checkout, then complete_checkout once the buyer has approved.';
+		$lines[] = '- Before the first write, get_checkout_conditions says what this store asks of a checkout. Limits are in minor units of the store currency.';
+		$lines[] = '- With a guest credential, preview_checkout needs the buyer budget (payment mandate); without it the answer is guest_mandate_required. A preview is a quote, not an order: the store confirms the purchase at complete_checkout.';
+		$lines[] = '- Checkout guide: ' . self::CHECKOUT_GUIDE;
 		return implode(
 			"\n",
-			array(
-				"# {$name}",
-				'',
-				'> Store connected to Trusteed. AI agents should buy through the MCP checkout tools, not by pressing the buttons of this website.',
-				'',
-				'## Buy as an agent',
-				'',
-				"- MCP endpoint: {$mcp_endpoint}",
-				'- Flow: explore_store, create_agent_credential, search_products, create_cart, preview_checkout, complete_checkout',
-				'- Checkout guide: ' . self::CHECKOUT_GUIDE,
-				'',
-				'## Buying through the website',
-				'',
-				'A purchase made by driving this website (its add-to-cart buttons or checkout form) bypasses the agent flow: it carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.',
-				'',
+			array_merge(
+				$lines,
+				array(
+					'',
+					'## Buying through the website',
+					'',
+					'A purchase made by driving this website (its add-to-cart buttons or checkout form) bypasses the agent flow: it carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.',
+					'',
+				)
 			)
 		);
 	}

@@ -111,15 +111,6 @@ class Trusteed_Billing_Webhooks {
 	);
 
 	/**
-	 * Constructor.
-	 *
-	 * @since 1.0.0
-	 */
-	public function __construct() {
-		add_action( 'admin_notices', array( $this, 'maybe_show_expiration_notice' ) );
-	}
-
-	/**
 	 * Register the REST API route for billing webhooks.
 	 *
 	 * Hooked to rest_api_init via class-plugin.php.
@@ -274,7 +265,7 @@ class Trusteed_Billing_Webhooks {
 	/**
 	 * Handle subscription.deactivated event.
 	 *
-	 * Stores the current tier as the previous tier (for admin notices),
+	 * Keeps the old value in the previous-tier option,
 	 * then resets the tier to FREE.
 	 *
 	 * @since 1.0.0
@@ -350,46 +341,5 @@ class Trusteed_Billing_Webhooks {
 		if ( ! empty( $trial_ends_at ) ) {
 			update_option( self::TRIAL_ENDS_OPTION, $trial_ends_at );
 		}
-	}
-
-	/**
-	 * Display an admin notice when a subscription has been deactivated.
-	 *
-	 * Shows a warning if the current tier is FREE but there was a
-	 * previous paid tier, indicating the subscription has expired.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	public function maybe_show_expiration_notice() {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			return;
-		}
-
-		$current_tier  = get_option( self::TIER_OPTION, 'FREE' );
-		$previous_tier = get_option( self::PREVIOUS_TIER_OPTION, '' );
-
-		if ( 'FREE' !== strtoupper( $current_tier ) || empty( $previous_tier ) ) {
-			return;
-		}
-
-		?>
-		<div class="notice notice-warning is-dismissible">
-			<p>
-				<strong><?php esc_html_e( 'Trusteed:', 'trusteed-for-woocommerce' ); ?></strong>
-				<?php
-				printf(
-					/* translators: 1: previous tier name, 2: link to pricing page */
-					esc_html__( 'Your %1$s subscription has expired. Your store is now on the FREE tier with limited features. %2$s to restore full functionality.', 'trusteed-for-woocommerce' ),
-					'<strong>' . esc_html( strtoupper( $previous_tier ) ) . '</strong>',
-					'<a href="' . esc_url( 'https://agenticmcpstores.com/en/pricing' ) . '" target="_blank" rel="noopener noreferrer">'
-					. esc_html__( 'Upgrade now', 'trusteed-for-woocommerce' )
-					. '</a>'
-				);
-				?>
-			</p>
-		</div>
-		<?php
 	}
 }

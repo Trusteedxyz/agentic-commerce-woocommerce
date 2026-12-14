@@ -78,14 +78,6 @@ class Trusteed_Settings {
 	private const SYNC_NONCE_ACTION = 'agenticmcp_sync_nonce';
 
 	/**
-	 * Trusteed pricing page URL.
-	 *
-	 * @since 1.0.0
-	 * @var string
-	 */
-	private const PRICING_URL = 'https://trusteed.xyz/en/pricing';
-
-	/**
 	 * Nonce action for onboard AJAX.
 	 *
 	 * @since 1.2.0
@@ -348,7 +340,6 @@ class Trusteed_Settings {
 			(string) get_option( 'agenticmcp_mcp_endpoint', '' ),
 			(string) Trusteed_Options::get_option( 'api_base_url', TRUSTEED_API_BASE )
 		);
-		$tier         = get_option( 'agenticmcp_tier', 'FREE' );
 		$last_sync    = get_option( 'agenticmcp_last_sync', '' );
 		$is_connected = ! empty( $store_slug );
 		?>
@@ -469,14 +460,6 @@ class Trusteed_Settings {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Active plan', 'trusteed-for-woocommerce' ); ?></th>
-							<td>
-								<span class="agenticmcp-badge agenticmcp-badge--info">
-									<?php echo esc_html( strtoupper( $tier ) ); ?>
-								</span>
-							</td>
-						</tr>
-						<tr>
 							<th scope="row"><?php esc_html_e( 'MCP Endpoint', 'trusteed-for-woocommerce' ); ?></th>
 							<td>
 								<input
@@ -529,7 +512,6 @@ class Trusteed_Settings {
 
 			<?php $this->render_enforcement_section(); ?>
 			<?php $this->render_returns_page_section(); ?>
-			<?php $this->render_upgrade_cta( $tier ); ?>
 			<?php endif; ?>
 		</div>
 		<?php
@@ -715,39 +697,6 @@ class Trusteed_Settings {
 					<button type="submit" class="button button-primary"><?php esc_html_e( 'Save page', 'trusteed-for-woocommerce' ); ?></button>
 				</p>
 			</form>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Render the upgrade CTA banner when the store is on the FREE tier.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $tier Current subscription tier.
-	 * @return void
-	 */
-	private function render_upgrade_cta( $tier ) {
-		if ( 'FREE' !== strtoupper( $tier ) ) {
-			return;
-		}
-		?>
-		<div class="agenticmcp-upgrade-cta" role="complementary" aria-label="<?php esc_attr_e( 'Upgrade your plan', 'trusteed-for-woocommerce' ); ?>">
-			<div class="agenticmcp-upgrade-cta__content">
-				<h3><?php esc_html_e( 'Unlock More Features', 'trusteed-for-woocommerce' ); ?></h3>
-				<p>
-					<?php esc_html_e( 'Upgrade to a paid plan to get higher rate limits, advanced analytics, and priority support for your AI agent integrations.', 'trusteed-for-woocommerce' ); ?>
-				</p>
-				<a
-					href="<?php echo esc_url( self::PRICING_URL ); ?>"
-					class="button button-primary"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<?php esc_html_e( 'View Plans &amp; Pricing', 'trusteed-for-woocommerce' ); ?>
-					<span class="screen-reader-text"><?php esc_html_e( '(opens in new tab)', 'trusteed-for-woocommerce' ); ?></span>
-				</a>
-			</div>
 		</div>
 		<?php
 	}
@@ -968,6 +917,7 @@ class Trusteed_Settings {
 		delete_option( 'agenticmcp_mcp_endpoint' );
 		delete_option( 'agenticmcp_tier' );
 		delete_option( 'agenticmcp_last_sync' );
+		delete_option( 'agenticmcp_last_sync_success' );
 		// F1.T1 — clear enforcement + webhook secrets on disconnect.
 		Trusteed_Options::delete_option( 'enforcement_installation_id' );
 		Trusteed_Options::delete_option( 'enforcement_hmac_secret' );
