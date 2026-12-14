@@ -4,7 +4,7 @@ All notable changes to Trusteed Agentic Commerce for WooCommerce are documented 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Dates are the release date where a GitHub release exists; otherwise the date the version first appears in the public repository history.
 
-## [2.5.19] - 2026-12-14
+## [2.5.19] - 2026-12-15
 
 ### Added
 
