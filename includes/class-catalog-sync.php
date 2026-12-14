@@ -30,6 +30,11 @@ class Trusteed_Catalog_Sync {
 	const BATCH_SIZE = 100;
 
 	/**
+	 * Largest request body per batch: under the API's 1 MiB limit.
+	 */
+	const MAX_BATCH_BYTES = 921600;
+
+	/**
 	 * Option holding where the background full sync is (page, run id, last progress).
 	 */
 	const FULL_SYNC_STATE = 'agenticmcp_full_sync_state';
@@ -411,36 +416,67 @@ class Trusteed_Catalog_Sync {
 			$this->log_skipped( $skipped );
 		}
 
-		// The API rejects an empty batch.
-		if ( ! $payloads ) {
-			return $batch;
+		// Nothing sendable means no chunks: the API rejects an empty batch.
+		foreach ( $this->split_by_size( $payloads ) as $chunk ) {
+			$response = $this->api_client->post( '/api/v1/plugin/catalog/sync', array( 'products' => $chunk ) );
+
+			if ( is_wp_error( $response ) ) {
+				Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog WP_Error page=%d: %s', $page, $response->get_error_message() ) );
+				return array_merge( $batch, array( 'failed' => true ) );
+			}
+
+			$status_code = isset( $response['status'] ) ? absint( $response['status'] ) : 0;
+
+			if ( $status_code >= 400 || $status_code < 200 ) {
+				Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog HTTP %d page=%d batch_size=%d', $status_code, $page, count( $chunk ) ) );
+				return array_merge( $batch, array( 'failed' => true ) );
+			}
+
+			$body = isset( $response['body'] ) ? $response['body'] : $response;
+			$data = is_array( $body ) && isset( $body['data'] ) ? $body['data'] : $body;
+
+			$batch = array_merge(
+				$batch,
+				array(
+					'sent'    => $batch['sent'] + count( $chunk ),
+					'created' => $batch['created'] + ( is_array( $data ) && isset( $data['created'] ) ? absint( $data['created'] ) : 0 ),
+					'updated' => $batch['updated'] + ( is_array( $data ) && isset( $data['updated'] ) ? absint( $data['updated'] ) : 0 ),
+				)
+			);
 		}
 
-		$response = $this->api_client->post( '/api/v1/plugin/catalog/sync', array( 'products' => $payloads ) );
+		return $batch;
+	}
 
-		if ( is_wp_error( $response ) ) {
-			Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog WP_Error page=%d: %s', $page, $response->get_error_message() ) );
-			return array_merge( $batch, array( 'failed' => true ) );
+	/**
+	 * Group payloads, in order, into request bodies of at most MAX_BATCH_BYTES.
+	 *
+	 * @param array[] $payloads Payloads, each one already under the limit.
+	 *
+	 * @return array[][]
+	 */
+	private function split_by_size( array $payloads ) {
+		$chunks = array();
+		$chunk  = array();
+		$bytes  = strlen( '{"products":[]}' );
+
+		foreach ( $payloads as $payload ) {
+			// Measured as the API client encodes it; +1 for the comma.
+			$size = strlen( (string) wp_json_encode( $payload ) ) + 1;
+			if ( $chunk && $bytes + $size > self::MAX_BATCH_BYTES ) {
+				$chunks[] = $chunk;
+				$chunk    = array();
+				$bytes    = strlen( '{"products":[]}' );
+			}
+			$chunk[] = $payload;
+			$bytes  += $size;
 		}
 
-		$status_code = isset( $response['status'] ) ? absint( $response['status'] ) : 0;
-
-		if ( $status_code >= 400 || $status_code < 200 ) {
-			Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] sync_full_catalog HTTP %d page=%d batch_size=%d', $status_code, $page, count( $payloads ) ) );
-			return array_merge( $batch, array( 'failed' => true ) );
+		if ( $chunk ) {
+			$chunks[] = $chunk;
 		}
 
-		$body = isset( $response['body'] ) ? $response['body'] : $response;
-		$data = is_array( $body ) && isset( $body['data'] ) ? $body['data'] : $body;
-
-		return array_merge(
-			$batch,
-			array(
-				'sent'    => count( $payloads ),
-				'created' => is_array( $data ) && isset( $data['created'] ) ? absint( $data['created'] ) : 0,
-				'updated' => is_array( $data ) && isset( $data['updated'] ) ? absint( $data['updated'] ) : 0,
-			)
-		);
+		return $chunks;
 	}
 
 	/**
@@ -508,6 +544,11 @@ class Trusteed_Catalog_Sync {
 			);
 		}
 
+		// Alone over the body limit it could never be sent.
+		if ( strlen( (string) wp_json_encode( array( 'products' => array( $payload ) ) ) ) > self::MAX_BATCH_BYTES ) {
+			return null;
+		}
+
 		return $payload;
 	}
 
@@ -529,7 +570,7 @@ class Trusteed_Catalog_Sync {
 	 * @return void
 	 */
 	private function log_skipped( array $product_ids ) {
-		Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] skipped %d product(s) without price, name, valid URL or a supported stock status: %s', count( $product_ids ), implode( ',', array_map( 'absint', $product_ids ) ) ) );
+		Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] skipped %d product(s) without price, name, valid URL or a supported stock status, or too large to send: %s', count( $product_ids ), implode( ',', array_map( 'absint', $product_ids ) ) ) );
 	}
 
 	/**
@@ -627,7 +668,7 @@ class Trusteed_Catalog_Sync {
 		if ( $skipped > 0 ) {
 			$message .= ' ' . sprintf(
 				/* translators: %d: number of products. */
-				__( '%d product(s) were skipped: no price, no name, no valid link or an unsupported stock status.', 'trusteed-for-woocommerce' ),
+				__( '%d product(s) were skipped: no price, no name, no valid link, an unsupported stock status or too much data.', 'trusteed-for-woocommerce' ),
 				$skipped
 			);
 		}

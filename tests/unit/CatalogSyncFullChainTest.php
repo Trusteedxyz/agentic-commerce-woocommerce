@@ -21,16 +21,19 @@ final class CatalogSyncFullChainTest extends TestCase
         eval(<<<'PHP'
             class Trusteed_Api_Client {
                 public array $batches = [];
+                public array $bytes = [];
                 public array $statuses = [];
                 public $during = null;
                 public function post(string $endpoint, array $body) {
                     $this->batches[] = array_column($body['products'], 'external_id');
+                    $this->bytes[] = strlen(json_encode($body));
                     if ($this->during) { ($this->during)(); }
                     return ['status' => array_shift($this->statuses) ?? 200, 'body' => []];
                 }
             }
             class Chain_Product {
-                public function __construct(private int $id, private string $price, private string $name, private string $stock) {}
+                public function __construct(private int $id, private string $price, private string $name, private string $stock, private string $desc) {}
+                public function get_description() { return $this->desc; }
                 public function get_id() { return $this->id; }
                 public function get_name() { return $this->name; }
                 public function get_price() { return $this->price; }
@@ -63,8 +66,8 @@ PHP);
     {
         $GLOBALS['__chain_products'] = [];
         for ($i = 1; $i <= $n; $i++) {
-            $p = ($override[$i] ?? []) + ['price' => '9.99', 'name' => "P$i", 'stock' => 'instock'];
-            $GLOBALS['__chain_products'][] = new Chain_Product($i, $p['price'], $p['name'], $p['stock']);
+            $p = ($override[$i] ?? []) + ['price' => '9.99', 'name' => "P$i", 'stock' => 'instock', 'desc' => ''];
+            $GLOBALS['__chain_products'][] = new Chain_Product($i, $p['price'], $p['name'], $p['stock'], $p['desc']);
         }
     }
 
@@ -206,6 +209,65 @@ PHP);
         $this->assertSame('101', $api->batches[1][0]);
         $this->assertSame([2, true], [$this->scheduled(), $this->succeeded()]);
         $this->assertFalse(get_option(self::STATE));
+    }
+
+    private function heavy(int $n, int $bytes = 20000): void
+    {
+        $this->products($n, array_fill(1, $n, ['desc' => str_repeat('d', $bytes)]));
+    }
+
+    public function test_a_heavy_page_is_split_under_the_body_limit_without_skipping_or_repeating(): void
+    {
+        $api = new Trusteed_Api_Client();
+        $this->heavy(150);
+        $sync = $this->sync($api);
+
+        $sync->sync_full_catalog_step();
+        $this->assertGreaterThan(1, count($api->batches));
+        $this->assertSame(1, $this->scheduled());
+
+        $sync->sync_full_catalog_step();
+
+        $this->assertSame(array_map('strval', range(1, 150)), array_merge(...$api->batches));
+        $this->assertLessThanOrEqual(900 * 1024, max($api->bytes));
+        $this->assertTrue($this->succeeded());
+    }
+
+    public function test_a_failed_part_of_a_page_stops_it_and_the_whole_page_is_retried(): void
+    {
+        $api = new Trusteed_Api_Client();
+        $api->statuses = [200, 500];
+        $this->heavy(100);
+        $sync = $this->sync($api);
+
+        $sync->sync_full_catalog_step();
+        $this->assertSame([2, 0, false], [count($api->batches), $this->scheduled(), $this->succeeded()]);
+
+        $sync->sync_full_catalog_step();
+        $this->assertSame('1', $api->batches[2][0]);
+        $this->assertSame(1, $this->scheduled()); // La página entró: ahora sí avanza.
+    }
+
+    public function test_the_button_splits_too_and_counts_every_part(): void
+    {
+        $api = new Trusteed_Api_Client();
+        $this->heavy(100);
+
+        $result = $this->sync($api)->sync_full_catalog();
+
+        $this->assertGreaterThan(1, count($api->batches));
+        $this->assertSame([100, 0], [$result['total_synced'], $result['total_errors']]);
+    }
+
+    public function test_a_product_that_alone_exceeds_the_limit_is_skipped_and_counted(): void
+    {
+        $api = new Trusteed_Api_Client();
+        $this->products(3, [2 => ['desc' => str_repeat('d', 950000)]]);
+
+        $result = $this->sync($api)->sync_full_catalog();
+
+        $this->assertSame([['1', '3']], $api->batches);
+        $this->assertSame([2, 1], [$result['total_synced'], $result['total_skipped']]);
     }
 
     public function test_it_stops_at_the_first_failed_batch_and_resumes_there(): void
