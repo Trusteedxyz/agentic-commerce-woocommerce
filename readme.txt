@@ -158,7 +158,7 @@ Full history: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/m
 * Changed: /llms.txt on your store now tells AI agents which address to use to search, which one to buy, in what order, and that a guest purchase may need the buyer's budget.
 * Changed: Two labels in the panel now say that those agent actions read the Trusteed site, not your store: "Look up the Trusteed site map" and "Read a Trusteed page".
 * Changed: The plugin is free of charge. The plan row and upgrade banner in the settings page, and the expired subscription notice, are gone.
-* Fixed: A product with no price, no name or a custom stock status is now left out of the sync and counted, instead of making the whole batch of 100 fail.
+* Fixed: A product with no price, no name, no valid link or a custom stock status is now left out of the sync and counted, and an image, category or variation the server would reject is left out of its product, instead of making the whole batch of 100 fail.
 * Fixed: If the hourly check-in is rejected by the server (an error answer, 4xx or 5xx), it now counts as a failure and is written to the logs.
 * Fixed: Browser AI agents that read the checkout tools natively now receive the description of the fields each tool expects.
 

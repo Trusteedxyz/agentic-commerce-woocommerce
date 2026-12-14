@@ -98,6 +98,86 @@ PHP);
         $this->assertTrue($this->succeeded());
     }
 
+    public function test_a_bad_element_is_dropped_and_the_product_is_still_sent(): void
+    {
+        $long = str_repeat('s', 192);
+        $good = ['src' => 'https://x.test/a b.jpg', 'alt' => ''];
+        $variation = ['external_id' => '8', 'title' => 'M', 'price' => '1', 'stock_status' => 'instock'];
+        $clean = $this->sanitize([
+            'sku'            => $long,
+            'price'          => 12.5,
+            'currency'       => 'USDT',
+            'stock_quantity' => 1.5,
+            'categories'     => [['id' => '1', 'name' => ''], ['id' => '2', 'name' => 'Ok']],
+            'images'         => [['src' => '', 'alt' => ''], ['src' => '//cdn.x.test/b.jpg', 'alt' => ''], $good],
+            'variations'     => [['title' => ''] + $variation, ['stock_status' => ''] + $variation, $variation],
+        ]);
+
+        $this->assertArrayNotHasKey('sku', $clean);
+        $this->assertArrayNotHasKey('currency', $clean);
+        $this->assertArrayNotHasKey('stock_quantity', $clean);
+        $this->assertSame('12.5', $clean['price']);
+        $this->assertSame([['id' => '2', 'name' => 'Ok']], $clean['categories']);
+        $this->assertSame([$good], $clean['images']);
+        $this->assertSame([$variation], $clean['variations']);
+    }
+
+    public function test_what_the_api_accepts_is_left_as_it_is(): void
+    {
+        $payload = [
+            'sku'            => str_repeat('s', 191),
+            'currency'       => 'EUR',
+            'stock_quantity' => 4,
+            'images'         => [['src' => 'http://localhost:8087/ñ.jpg', 'alt' => '']],
+            'permalink'      => 'http://[::1]:8087/?p=1',
+        ];
+
+        $this->assertSame($payload, array_intersect_key($this->sanitize($payload), $payload));
+        $this->assertSame(5, $this->sanitize(['stock_quantity' => 5.0])['stock_quantity']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\TestWith([''])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['/producto/x'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['https://'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['https://mi tienda.test/p'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['https://x.test:99999/p'])]
+    public function test_a_product_without_a_valid_permalink_is_left_out(string $permalink): void
+    {
+        $this->assertNull($this->sanitize(['permalink' => $permalink]));
+    }
+
+    private function sanitize(array $override): ?array
+    {
+        $payload = $override + [
+            'external_id'  => '1',
+            'name'         => 'P',
+            'price'        => '1',
+            'stock_status' => 'instock',
+            'permalink'    => 'https://x.test/p',
+            'categories'   => [],
+            'images'       => [],
+        ];
+        $method = new ReflectionMethod(Trusteed_Catalog_Sync::class, 'sanitize_payload');
+        $method->setAccessible(true);
+        return $method->invoke($this->sync(new Trusteed_Api_Client()), $payload);
+    }
+
+    public function test_a_position_without_a_timestamp_starts_again(): void
+    {
+        $api = new Trusteed_Api_Client();
+        update_option(self::STATE, ['page' => 3]);
+
+        $this->sync($api)->sync_full_catalog_step();
+
+        $this->assertSame('1', $api->batches[0][0]);
+    }
+
+    public function test_disconnecting_forgets_the_pause(): void
+    {
+        $src = (string) file_get_contents(__DIR__ . '/../../includes/class-settings.php');
+        $this->assertStringContainsString("delete_transient( 'agenticmcp_full_sync_pause' );", $src);
+    }
+
     public function test_a_page_with_nothing_sendable_sends_no_empty_batch(): void
     {
         $api = new Trusteed_Api_Client();

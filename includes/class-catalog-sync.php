@@ -180,9 +180,9 @@ class Trusteed_Catalog_Sync {
 			return;
 		}
 
-		$payload = $this->product_to_payload( $product );
+		$payload = $this->sanitize_payload( $this->product_to_payload( $product ) );
 
-		if ( ! $this->is_sendable( $payload ) ) {
+		if ( null === $payload ) {
 			$this->log_skipped( array( $product_id ) );
 			return;
 		}
@@ -311,6 +311,7 @@ class Trusteed_Catalog_Sync {
 	 * @return void
 	 */
 	public function sync_full_catalog_step() {
+		// shortcut: no lock between runs, parallel chains only duplicate upserts; add one in 2.5.20.
 		if ( ! $this->is_connected() ) {
 			delete_option( self::FULL_SYNC_STATE );
 			return;
@@ -318,7 +319,7 @@ class Trusteed_Catalog_Sync {
 
 		$state = get_option( self::FULL_SYNC_STATE );
 
-		if ( ! is_array( $state ) || time() - $state['started'] >= self::FULL_SYNC_STALE_AFTER ) {
+		if ( ! is_array( $state ) || time() - (int) ( $state['started'] ?? 0 ) >= self::FULL_SYNC_STALE_AFTER ) {
 			$state = array(
 				'page'    => 1,
 				'run'     => uniqid( '', true ),
@@ -389,8 +390,8 @@ class Trusteed_Catalog_Sync {
 		$payloads = array();
 		$skipped  = array();
 		foreach ( (array) $products as $product ) {
-			$payload = $this->product_to_payload( $product );
-			if ( $this->is_sendable( $payload ) ) {
+			$payload = $this->sanitize_payload( $this->product_to_payload( $product ) );
+			if ( null !== $payload ) {
 				$payloads[] = $payload;
 			} else {
 				$skipped[] = $product->get_id();
@@ -443,16 +444,83 @@ class Trusteed_Catalog_Sync {
 	}
 
 	/**
-	 * Whether the API schema accepts the product. One rejected item fails its whole batch.
+	 * Fit a payload to the API schema (`productSchema`): one rejected item fails its whole batch.
+	 *
+	 * Optional fields and list elements the API would reject are dropped.
 	 *
 	 * @param array $payload Product payload.
 	 *
+	 * @return array|null Null when a required field is unusable.
+	 */
+	private function sanitize_payload( array $payload ) {
+		$payload['price'] = (string) $payload['price'];
+
+		if (
+			'' === $payload['price']
+			|| '' === (string) $payload['name']
+			|| ! in_array( $payload['stock_status'], array( 'instock', 'outofstock', 'onbackorder' ), true )
+			|| ! $this->is_url( $payload['permalink'] )
+		) {
+			return null;
+		}
+
+		// Byte length is never below the API's character count.
+		if ( isset( $payload['sku'] ) && strlen( (string) $payload['sku'] ) > 191 ) {
+			unset( $payload['sku'] );
+		}
+		if ( isset( $payload['currency'] ) && 3 !== strlen( (string) $payload['currency'] ) ) {
+			unset( $payload['currency'] );
+		}
+		// Decimal-quantity plugins return floats; the API takes integers only.
+		if ( isset( $payload['stock_quantity'] ) ) {
+			if ( (float) (int) $payload['stock_quantity'] === (float) $payload['stock_quantity'] ) {
+				$payload['stock_quantity'] = (int) $payload['stock_quantity'];
+			} else {
+				unset( $payload['stock_quantity'] );
+			}
+		}
+
+		$payload['categories'] = array_values(
+			array_filter(
+				$payload['categories'],
+				static function ( $category ) {
+					return '' !== (string) $category['name'];
+				}
+			)
+		);
+		$payload['images']     = array_values(
+			array_filter(
+				$payload['images'],
+				function ( $image ) {
+					return $this->is_url( $image['src'] );
+				}
+			)
+		);
+
+		if ( isset( $payload['variations'] ) ) {
+			$payload['variations'] = array_values(
+				array_filter(
+					$payload['variations'],
+					static function ( $variation ) {
+						return '' !== (string) $variation['title'] && '' !== (string) $variation['stock_status'];
+					}
+				)
+			);
+		}
+
+		return $payload;
+	}
+
+	/**
+	 * Absolute http(s) URL with a usable host and port, as the API's URL check needs.
+	 *
+	 * @param mixed $url Candidate.
+	 *
 	 * @return bool
 	 */
-	private function is_sendable( array $payload ) {
-		return '' !== (string) $payload['price']
-			&& '' !== (string) $payload['name']
-			&& in_array( $payload['stock_status'], array( 'instock', 'outofstock', 'onbackorder' ), true );
+	private function is_url( $url ) {
+		return 1 === preg_match( '~^https?://(?:[^\s/?#@]*@)?(?:\[[0-9a-f:.]+\]|[^\s/?#@:<>\[\]^|\\\\%]+)(?::([0-9]{0,5}))?(?:[/?#]|$)~i', (string) $url, $m )
+			&& (int) ( $m[1] ?? 0 ) <= 65535;
 	}
 
 	/**
@@ -461,7 +529,7 @@ class Trusteed_Catalog_Sync {
 	 * @return void
 	 */
 	private function log_skipped( array $product_ids ) {
-		Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] skipped %d product(s) without price, name or a supported stock status: %s', count( $product_ids ), implode( ',', array_map( 'absint', $product_ids ) ) ) );
+		Trusteed_Logger::error( sprintf( '[amcp.catalog_sync] skipped %d product(s) without price, name, valid URL or a supported stock status: %s', count( $product_ids ), implode( ',', array_map( 'absint', $product_ids ) ) ) );
 	}
 
 	/**
@@ -559,7 +627,7 @@ class Trusteed_Catalog_Sync {
 		if ( $skipped > 0 ) {
 			$message .= ' ' . sprintf(
 				/* translators: %d: number of products. */
-				__( '%d product(s) were skipped: no price, no name or an unsupported stock status.', 'trusteed-for-woocommerce' ),
+				__( '%d product(s) were skipped: no price, no name, no valid link or an unsupported stock status.', 'trusteed-for-woocommerce' ),
 				$skipped
 			);
 		}

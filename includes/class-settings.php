@@ -919,6 +919,7 @@ class Trusteed_Settings {
 		delete_option( 'agenticmcp_last_sync' );
 		delete_option( 'agenticmcp_last_sync_success' );
 		delete_option( 'agenticmcp_full_sync_state' );
+		delete_transient( 'agenticmcp_full_sync_pause' );
 		// F1.T1 — clear enforcement + webhook secrets on disconnect.
 		Trusteed_Options::delete_option( 'enforcement_installation_id' );
 		Trusteed_Options::delete_option( 'enforcement_hmac_secret' );

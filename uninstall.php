@@ -120,6 +120,7 @@ if ( '' !== $trusteed_merchant_id ) {
  * @var string[]
  */
 $trusteed_transients = array(
+	'agenticmcp_full_sync_pause',
 	'trusteed_jwks',
 	'trusteed_eval_4xx_rate',
 	'trusteed_eval_config_drift_notice',

@@ -252,4 +252,13 @@ final class UninstallOptionCleanupTest extends TestCase
             'the guard must precede the first delete_option() call'
         );
     }
+
+    public function test_the_full_sync_pause_does_not_survive_uninstall(): void
+    {
+        $GLOBALS['__amcp_transients_store'] = ['agenticmcp_full_sync_pause' => 1];
+
+        $this->runUninstall();
+
+        $this->assertArrayNotHasKey('agenticmcp_full_sync_pause', $GLOBALS['__amcp_transients_store']);
+    }
 }

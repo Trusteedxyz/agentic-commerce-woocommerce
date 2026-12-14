@@ -20,7 +20,7 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 
 ### Fixed
 
-- A product with no price, no name or a custom stock status is now left out of the sync and counted, instead of making the whole batch of 100 fail.
+- A product with no price, no name, no valid link or a custom stock status is now left out of the sync and counted, and an image, category or variation the server would reject is left out of its product, instead of making the whole batch of 100 fail.
 - If the hourly check-in is rejected by the server (an error answer, 4xx or 5xx), it now counts as a failure and is written to the logs.
 - Browser AI agents that read the checkout tools natively now receive the description of the fields each tool expects.
 
