@@ -205,6 +205,35 @@ final class CheckoutEnforcerUcpNativeTest extends TestCase
         self::assertSame(['trusteed_hitl_required'], array_keys($errors->added));
     }
 
+    public function test_approval_parked_earlier_by_the_same_instance_does_not_leak_into_a_clean_allow(): void
+    {
+        $client   = self::client(Trusteed_Eval_Outcome::BLOCK, self::HITL_PAYLOAD);
+        $enforcer = $this->enforcer($client);
+        // 1.ª evaluación (checkout humano): aparca la aprobación y deja pasar.
+        $enforcer->enforce_rules_blocks(new Trusteed_Ucp_Test_Order(), null);
+        self::assertNotNull($this->session->get(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING));
+        // 2.ª evaluación, misma instancia, ahora ALLOW limpio por UCP: no hereda la aprobación de la anterior.
+        (new ReflectionProperty($client, 'eval'))->setValue($client, new Trusteed_Eval_Result(Trusteed_Eval_Outcome::ALLOW, 'ok', 200));
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $enforcer->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame([], $errors->added);
+    }
+
+    public function test_evaluator_exception_with_a_stale_payload_fails_closed_and_cleans_the_session(): void
+    {
+        $this->session->set(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING, ['rule_code' => 'old']);
+        $client = new class('https://api.trusteed.test', 'inst', 'example-secret') extends Trusteed_Enforcement_Api_Client {
+            public function evaluate(array $payload): Trusteed_Eval_Result
+            {
+                throw new RuntimeException('boom');
+            }
+        };
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer($client)->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame(['trusteed_agent_unverifiable'], array_keys($errors->added));
+        self::assertNull($this->session->get(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING));
+    }
+
     public function test_outage_for_an_agent_adds_the_unverifiable_error(): void
     {
         $client = self::client(Trusteed_Eval_Outcome::INDETERMINATE);

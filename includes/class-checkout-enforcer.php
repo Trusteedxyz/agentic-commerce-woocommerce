@@ -513,6 +513,7 @@ class Trusteed_Checkout_Enforcer {
 	 * API checkout fires this same hook right after woocommerce_store_api_checkout_update_order_from_request,
 	 * where enforce_rules_blocks() already evaluated the order: that case is skipped, never evaluated twice.
 	 * The order is evaluated as an agent's (force_agentic). Failure policy is the one run_evaluation() applies.
+	 * In the failure mode that lets agents through, UCP lets the order pass.
 	 * Limit: did_action() is per process, not per order; a third-party plugin chaining checkouts with
 	 * rest_do_request() in one process could skip this evaluation. WooCommerce turns every error into a
 	 * 400 RouteException with the joined text, so the caller only gets text (no code, no 403/503).
