@@ -2,6 +2,8 @@
 
 # Trusteed for WooCommerce
 
+[![CI](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/actions/workflows/ci.yml)
+
 Check your store first: <https://trusteed.xyz/en/audit> · Agencies and integrators: <https://trusteed.xyz/en/partners>
 
 AI agents such as ChatGPT or Claude can now shop for people. This plugin lets you decide what an agent may do in your store, and keeps a signed record of what it did where a receipt is issued.
