@@ -6,7 +6,7 @@ declare(strict_types=1);
  * B6 + B9 (wp.org, Plugin Check):
  *  - B9: los ficheros que se ejecutan en ámbito global (uninstall.php y la vista spa-mount.php) sólo
  *    declaran variables con prefijo `trusteed_` (`$section` la aporta quien incluye la vista).
- *  - B6: sin `load_plugin_textdomain` (wp.org carga las traducciones por sí mismo desde WP 4.6).
+ *  - B6 revertido: `load_plugin_textdomain` se mantiene hasta que translate.wordpress.org tenga las traducciones.
  */
 
 use PHPUnit\Framework\TestCase;
@@ -55,17 +55,11 @@ final class PrefixedGlobalsAndTextdomainGateTest extends TestCase
         return ['uninstall' => ['uninstall.php'], 'spa-mount' => ['includes/admin/views/spa-mount.php']];
     }
 
-    public function test_plugin_does_not_call_load_plugin_textdomain(): void
+    public function test_plugin_keeps_loading_its_bundled_translations(): void
     {
-        $hits = [];
-        $it   = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::ROOT . '/includes', FilesystemIterator::SKIP_DOTS));
-        foreach (array_merge([self::ROOT . '/trusteed-for-woocommerce.php'], iterator_to_array($it)) as $f) {
-            if ('php' === pathinfo((string) $f, PATHINFO_EXTENSION) && false !== strpos((string) file_get_contents((string) $f), 'load_plugin_textdomain(')) {
-                $hits[] = (string) $f;
-            }
-        }
-        $this->assertSame([], $hits);
         $plugin = (string) file_get_contents(self::ROOT . '/includes/class-plugin.php');
-        $this->assertStringNotContainsString('load_textdomain', $plugin);
+        $this->assertStringContainsString("add_action( 'init', array( \$this, 'load_textdomain' ) );", $plugin);
+        $this->assertStringContainsString('load_plugin_textdomain(', $plugin);
+        $this->assertFileExists(self::ROOT . '/languages/trusteed-for-woocommerce-es_ES.mo');
     }
 }

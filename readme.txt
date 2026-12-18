@@ -55,6 +55,10 @@ Your public product catalog, the data needed to check your rules at every checko
 
 At every checkout the plugin asks Trusteed to check your rules and waits at most 5 seconds. Your shop pages do not wait for Trusteed. Catalog changes are sent in the background.
 
+= Is the plugin translated? =
+
+Spanish (es_ES) is bundled with the plugin. The translations will be uploaded to translate.wordpress.org after the plugin is approved, so that other languages can be added there.
+
 = What happens if Trusteed cannot be reached? =
 
 If Trusteed does not answer, the plugin applies a limited set of your store-wide rules locally (for example a maximum order amount or blocked countries), using a signed copy of your rules downloaded in the last few minutes, if one is available. What happens to an agent's checkout then depends on the setting "If Trusteed does not answer" (WooCommerce > Trusteed, Checkout protection): "Block (recommended)" does not let through an agent that cannot be checked; "Allow and record" usually lets the checkout through and records the missed check, and an agent whose identity cannot be verified is still stopped. An outage does not by itself hold a shopper's checkout; only a store-wide rule you set for everyone, that the plugin can apply locally, can. A change to this setting takes effect after you deactivate and activate the plugin.
