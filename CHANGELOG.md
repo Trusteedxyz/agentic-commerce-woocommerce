@@ -4,6 +4,16 @@ All notable changes to Trusteed Agentic Commerce for WooCommerce are documented 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Dates are the release date where a GitHub release exists; otherwise the date the version first appears in the public repository history.
 
+## [Unreleased] - 2.5.22-wip
+
+### Changed
+
+- The signed capabilities report to Trusteed now also says whether the «Catalog and score for browser agents» setting of the separate WebMCP bridge plugin is on (`networkToolsEnabled`; true only if that plugin is active and its setting is on, off by default) and carries the current UTC time (`sentAt`) inside the signed body. It is sent right away when you save the bridge settings and that state changes (it does not delay or break saving them: if sending fails it is retried within an hour), and, as before, once a day. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected (the report is accepted but the setting does not apply). The plugin does not change that setting. Draft text, pending approval.
+
+### Fixed
+
+- In the request that checks your rules, empty cart attributes would have been sent as `[]` where Trusteed expects `{}`. They are now sent as `{}`. This only matters when the cart attributes are empty.
+
 ## [2.5.21] - 2026-12-18
 
 ### Changed
