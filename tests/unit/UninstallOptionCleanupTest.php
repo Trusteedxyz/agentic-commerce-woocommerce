@@ -90,7 +90,7 @@ final class UninstallOptionCleanupTest extends TestCase
      * Three shapes exist in this codebase:
      *   1. `update_option( 'agenticmcp_x' )`      — fully-qualified literal.
      *   2. `const SOMETHING_OPTION = 'amcp_x'`    — indirected through a class
-     *      constant (class-billing-webhooks.php, class-plugin.php).
+     *      constant (class-capabilities-reporter.php, class-plugin.php).
      *   3. `Trusteed_Options::get_option( 'x' )`  — BARE key; the accessor
      *      writes `trusteed_x` and read-falls-back to legacy `amcp_x`, so BOTH
      *      rows must die or the fallback resurrects a stale secret.
@@ -152,7 +152,7 @@ final class UninstallOptionCleanupTest extends TestCase
         // Sanity-check the scanner itself: if these regexes silently stop
         // matching, the drift gate below would pass vacuously.
         $this->assertContains('agenticmcp_api_key', $keys);
-        $this->assertContains('agenticmcp_previous_tier', $keys, 'shape 2 (class constant) not matched');
+        $this->assertContains('trusteed_capabilities_reported_fingerprint', $keys, 'shape 2 (class constant) not matched');
         $this->assertContains('trusteed_embed_wp_secret', $keys, 'shape 3 (bare accessor key) not matched');
         $this->assertContains('amcp_embed_wp_secret', $keys, 'legacy amcp_ alias not derived');
         $this->assertGreaterThan(20, count($keys), 'scanner found suspiciously few option keys');

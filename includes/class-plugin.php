@@ -54,13 +54,6 @@ class Trusteed_Plugin {
 	private $settings = null;
 
 	/**
-	 * Billing webhooks instance.
-	 *
-	 * @var Trusteed_Billing_Webhooks|null
-	 */
-	private $billing_webhooks = null;
-
-	/**
 	 * Checkout enforcer instance.
 	 *
 	 * @var Trusteed_Checkout_Enforcer|null
@@ -155,7 +148,6 @@ class Trusteed_Plugin {
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-catalog-sync.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-cart-bridge.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-settings.php';
-		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-billing-webhooks.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-enforcement-api-client.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-token-verifier.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-snapshot-client-woo.php';
@@ -179,7 +171,6 @@ class Trusteed_Plugin {
 		$this->catalog_sync     = new Trusteed_Catalog_Sync( $this->api_client );
 		$this->cart_bridge      = new Trusteed_Cart_Bridge();
 		$this->settings         = new Trusteed_Settings();
-		$this->billing_webhooks = new Trusteed_Billing_Webhooks();
 
 		// Checkout enforcement (Spec-048 WooCommerce integration).
 		// Single source of truth: default to TRUSTEED_API_BASE constant (defined in
@@ -303,9 +294,8 @@ class Trusteed_Plugin {
 		// 2.5.19 — documentos `/.well-known/` de la tienda en su propio dominio.
 		( new Trusteed_Well_Known_Mirror() )->init();
 
-		// REST API endpoints for cart bridge and billing webhooks.
+		// REST API endpoint for the cart bridge.
 		add_action( 'rest_api_init', array( $this->cart_bridge, 'register_routes' ) );
-		add_action( 'rest_api_init', array( $this->billing_webhooks, 'register_routes' ) );
 
 		// WebMCP checkout tools (off by default): route only exists when enabled.
 		if ( 'on' === Trusteed_Options::get_option( 'webmcp_checkout_tools', 'off' ) ) {

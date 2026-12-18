@@ -12,6 +12,10 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 - (draft) The plugin adds a suggested text to WordPress's privacy guide (Settings > Privacy) describing what the store sends to Trusteed once connected.
 - (draft) Stripe sync can now be switched off from the plugin: a new DELETE on the `trusteed/v1/stripe-sync` route (same permissions as before) removes the opt-in, and after that a change in the Stripe settings no longer sends the key again. As with PayPal, it does not call Trusteed; revoke the key in Stripe to stop it for good.
 
+### Removed
+
+- Removed the plan-notification REST route (`/billing-webhook`); nothing in the plugin used it.
+
 ### Changed
 
 - (draft) Stripe sync now accepts only restricted keys (`rk_`). A full secret key (`sk_`) is no longer read or sent; the status then reports `rejected_reason: secret_key_not_allowed` and `available: false`, never the key. If you used an `sk_` key, create a restricted key with only "PaymentIntents: Write" and set it in the WooCommerce Stripe plugin. The key is still read, only on your server, to confirm payments when "Agent orders" is on: that check accepts `sk_` and `rk_` keys and the key is never sent to Trusteed.

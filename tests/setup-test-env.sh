@@ -19,7 +19,6 @@ npx wp-env run cli wp option update agenticmcp_api_key "not-a-real-wp-env-key"
 npx wp-env run cli wp option update agenticmcp_store_slug "test-wp-store"
 npx wp-env run cli wp option update agenticmcp_mcp_endpoint "https://agenticmcpstores-production.up.railway.app/test-wp-store/mcp"
 npx wp-env run cli wp option update agenticmcp_tier "FREE"
-npx wp-env run cli wp option update agenticmcp_webhook_secret "whsec_test_secret_for_e2e"
 
 # Flush rewrite rules (needed for REST API endpoints)
 npx wp-env run cli wp rewrite flush

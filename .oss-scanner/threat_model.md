@@ -11,8 +11,7 @@ WooCommerce and the plugin only records the confirmed payment reference.
 
 Untrusted input:
 - REST routes (namespace `trusteed/v1`, legacy alias `agenticmcp/v1` for some):
-  - `POST /cart` (header `X-AgenticMCP-Key`, `hash_equals` against the stored key) and `POST /billing-webhook`
-    (`X-AgenticMCP-Signature`, HMAC-SHA256 of the body with the webhook secret). Both pre-date 2.4.
+  - `POST /cart` (header `X-AgenticMCP-Key`, `hash_equals` against the stored key). Pre-dates 2.4.
   - `/embed/token` (token broker): `manage_woocommerce` capability plus `X-WP-Nonce` (`wp_rest`).
   - NEW in 2.4 (`class-agent-orders-endpoint.php`, only registered when option `trusteed_agent_orders_enabled` is `yes`;
     otherwise no route exists, 404): `POST /quote`, `POST /orders`, `POST /orders/{id}/paid`. No WordPress user: the
@@ -38,7 +37,7 @@ Untrusted input:
 ## Components that matter most / least
 Most important:
 - Authentication of every REST route: `class-agent-orders-endpoint.php` + `class-agent-request-auth.php` (new, state
-  changing, no WP session), `class-cart-bridge.php`, `class-billing-webhooks.php`, `admin/class-token-broker.php`. A route
+  changing, no WP session), `class-cart-bridge.php`, `admin/class-token-broker.php`. A route
   reachable without the intended credential is high or critical.
 - `class-agent-woo-adapter.php`: builds quotes/orders with WooCommerce; whatever it trusts from the request must stay
   bounded by the signed channel (`agent_did` is trusted only because the body is signed).
