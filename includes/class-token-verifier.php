@@ -375,7 +375,7 @@ class Trusteed_Token_Verifier {
 	}
 
 	/**
-	 * array_is_list() replacement (PHP 8.1 / WP 6.5 only; the plugin supports PHP 7.4 and WP 6.0).
+	 * array_is_list() replacement (PHP 8.1 also ships array_is_list()).
 	 *
 	 * @param array $value Array.
 	 * @return bool
