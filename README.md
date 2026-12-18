@@ -37,7 +37,7 @@ Trusteed never holds your money and never sees card numbers: payments go to your
 |-----------|---------|
 | WordPress | 6.0 or newer (tested up to 7.0) |
 | WooCommerce | 8.0 or newer (tested up to 11.0) |
-| PHP | 7.4 or newer |
+| PHP | 8.1 or newer |
 
 Your store must be reachable over HTTPS, and permalinks must not be set to "Plain". The plugin declares compatibility with WooCommerce High-Performance Order Storage (HPOS) and the Cart/Checkout Blocks. You also need a Trusteed account; if you do not have one, connecting creates it for you.
 

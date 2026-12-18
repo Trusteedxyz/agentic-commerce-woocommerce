@@ -4,6 +4,29 @@ All notable changes to Trusteed Agentic Commerce for WooCommerce are documented 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Dates are the release date where a GitHub release exists; otherwise the date the version first appears in the public repository history.
 
+## [2.5.21] - 2026-12-18
+
+### Changed
+
+- Trusteed panel: clearer wording and less jargon in the screens and in the descriptions of your rules. Where the panel talks about receipts, it now says that a receipt is issued when the purchase goes through the Trusteed checkout with protection turned on. It also says that payments an agent settles itself through Trusteed (x402 and ACP) are in testing, with no real money.
+- Minimum PHP version is now 8.1 (it was 7.4). Stores running PHP 7.4 or 8.0 can stay on version 2.5.20 without any problem; to update to 2.5.21, ask your hosting provider to move the site to PHP 8.1 or newer.
+
+### Fixed
+
+- Orders created through the native UCP checkout of WooCommerce (WooCommerce 11.4 and newer) now go through your rules. Before, that checkout could create an order without your rules being checked. The order is evaluated as an agent's order; if your rules say no, it stays as a draft and cannot be paid. This only applies if you have turned on the UCP option in WooCommerce.
+
+### Privacy
+
+- The privacy policy (PRIVACY_POLICY.md) and the readme.txt are rewritten to describe, request by request, what the plugin sends to Trusteed. These two files had not been included in earlier downloads of the plugin, so this is the first time they are shipped with it. The plugin itself already worked this way; what changes is that it is now written down. The points that matter for a store:
+  - At every checkout (classic and Blocks), including checkouts by ordinary customers with no AI agent involved, the plugin asks Trusteed to check your rules and waits at most 5 seconds. For that it sends: cart total, currency, number of lines, coupon codes, for each line the product id, quantity and unit price, the product categories, the billing country and shipping country, the id of the payment method chosen, a few yes/no signals about the cart and address (for example whether a shipping address looks like a PO box or a mail forwarder), and the identifier of the AI agent, if one is acting. The street address itself is not sent.
+  - For every order marked Completed, agent or not, it sends the order id, order number, currency, total and dates. No customer data.
+  - The policy states that customers' names, email addresses, phone numbers and postal addresses are not sent, and that card numbers or payment tokens are not sent either.
+  - Hourly it sends your tax settings and the address, title and date of your Terms, Privacy and Returns pages; daily, the plugin version and its settings. When you open the Trusteed panel it sends your WordPress user id.
+  - Only if you turn it on (off by default): your Stripe API key, or the PayPal client id, secret and mode, are sent from your server to Trusteed.
+  - Uninstalling asks Trusteed to deactivate your store and deletes the plugin's settings and secrets from your WordPress database; it does not delete the data Trusteed already holds. To have it erased, write to privacy@trusteed.xyz.
+
+No database or settings changes: there is nothing to run after updating.
+
 ## [2.5.20] - 2026-12-18
 
 ### Changed

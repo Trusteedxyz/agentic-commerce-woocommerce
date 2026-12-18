@@ -35,7 +35,7 @@ Trusteed ne détient jamais votre argent et ne voit jamais de numéro de carte :
 |-----------|---------|
 | WordPress | 6.0 ou plus récent (testé jusqu'à 7.0) |
 | WooCommerce | 8.0 ou plus récent (testé jusqu'à 11.0) |
-| PHP | 7.4 ou plus récent |
+| PHP | 8.1 ou plus récent |
 
 Votre boutique doit être accessible en HTTPS et les permaliens ne doivent pas être sur « Simple ». Le plugin déclare sa compatibilité avec le stockage des commandes haute performance (HPOS) de WooCommerce et avec les blocs Panier/Paiement. Il vous faut un compte Trusteed ; si vous n'en avez pas, la connexion en crée un.
 

@@ -1,7 +1,7 @@
 # Privacy Policy: Trusteed for WooCommerce
 
 **Last updated:** 2026-12-18
-**Plugin version:** 2.5.20
+**Plugin version:** 2.5.21
 
 This policy describes what the Trusteed for WooCommerce plugin sends from your store to Trusteed, and what it does not send. It applies to this plugin. For the complete Trusteed privacy policy, visit https://trusteed.xyz/en/privacy
 

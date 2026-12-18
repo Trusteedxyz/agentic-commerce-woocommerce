@@ -3,8 +3,8 @@ Contributors: trusteed
 Tags: ai, mcp, agentic-commerce, ai-agents, woocommerce
 Requires at least: 6.0
 Tested up to: 7.0
-Requires PHP: 7.4
-Stable tag: 2.5.20
+Requires PHP: 8.1
+Stable tag: 2.5.21
 WC requires at least: 8.0
 WC tested up to: 11.0
 License: GPLv2 or later
@@ -151,6 +151,12 @@ Privacy Policy: [https://trusteed.xyz/en/privacy](https://trusteed.xyz/en/privac
 == Changelog ==
 
 Full history of every version: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
+= 2.5.21 =
+* Changed: Trusteed panel: clearer wording and less jargon in the screens and in the descriptions of your rules. Where the panel talks about receipts, it now says that a receipt is issued when the purchase goes through the Trusteed checkout with protection turned on, and that payments an agent settles itself through Trusteed (x402 and ACP) are in testing, with no real money.
+* Changed: Minimum PHP version is now 8.1 (it was 7.4). Stores running PHP 7.4 or 8.0 can stay on version 2.5.20 without any problem; to update to 2.5.21, ask your hosting provider to move the site to PHP 8.1 or newer.
+* Fixed: Orders created through the native UCP checkout of WooCommerce (WooCommerce 11.4 and newer) now go through your rules. Before, that checkout could create an order without your rules being checked. The order is evaluated as an agent's order; if your rules say no, it stays as a draft and cannot be paid. This only applies if you have turned on the UCP option in WooCommerce.
+* Privacy: the privacy policy and this readme now describe, request by request, what the plugin sends to Trusteed; they had not been included in earlier downloads of the plugin. At every checkout, including ordinary customers' checkouts with no AI agent involved, the plugin asks Trusteed to check your rules and sends: cart total, currency, number of lines, coupon codes, each line's product id, quantity and unit price, the product categories, billing and shipping country, the id of the payment method chosen, a few yes/no signals about the cart and address (for example whether a shipping address looks like a PO box or a mail forwarder) and the identifier of the AI agent, if one is acting. The street address itself is not sent. For every order marked Completed, agent or not, it sends the order id, number, currency, total and dates, with no customer data. Customers' names, email addresses, phone numbers and postal addresses are not sent. Only if you turn the option on (off by default), your Stripe API key or PayPal credentials are sent to Trusteed. See PRIVACY_POLICY.md for the full list.
 
 = 2.5.20 =
 * Changed: The checkout tools script bundled with the plugin (the WebMCP checkout tools, only active when "WebMCP checkout tools" is not Off) now registers get_checkout, update_checkout and complete_checkout in window.toolManager when the browser exposes it, and in modelContext otherwise. Nothing changes if "WebMCP checkout tools" is set to Off.

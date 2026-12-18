@@ -26,7 +26,7 @@ Before installing, make sure your site meets these requirements:
 | --------------- | -------------------------------- |
 | WordPress       | 6.0 or later (tested up to 7.0)  |
 | WooCommerce     | 8.0 or later (tested up to 11.0) |
-| PHP             | 7.4 or later                     |
+| PHP             | 8.1 or later                     |
 | SSL Certificate | Required (HTTPS must be enabled) |
 
 You will also need:
@@ -39,7 +39,7 @@ You will also need:
 
 1. Go to **WooCommerce > Status** in your WordPress admin menu
 2. Look for the "WC Version" field under "WordPress Environment" and the "PHP Version" field under "Server Environment"
-3. If your WooCommerce version is below 8.0, update WooCommerce. If your PHP version is below 7.4, ask your hosting provider to upgrade it
+3. If your WooCommerce version is below 8.0, update WooCommerce. If your PHP version is below 8.1, ask your hosting provider to upgrade it
 
 ---
 
