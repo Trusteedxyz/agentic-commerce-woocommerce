@@ -2,6 +2,8 @@
 
 # Trusteed pour WooCommerce
 
+Vérifiez d'abord votre boutique : <https://trusteed.xyz/en/audit> · Agences et intégrateurs : <https://trusteed.xyz/en/partners> (en anglais)
+
 Des agents IA comme ChatGPT ou Claude peuvent désormais acheter pour des personnes. Ce plugin vous permet de décider ce qu'un agent peut faire dans votre boutique, et conserve une trace signée de ce qu'il a fait là où un reçu est émis.
 
 Trusteed ne détient jamais votre argent et ne voit jamais de numéro de carte : les paiements vont sur vos propres comptes, par vos propres moyens de paiement. Le plugin est gratuit.
