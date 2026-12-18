@@ -602,5 +602,9 @@ msgid "When on, your store opens three protected connections (/quote, /orders, /
 msgstr ""
 
 #: includes/class-checkout-enforcer.php
+msgid "This purchase needs the store's approval before it can be paid."
+msgstr ""
+
+#: includes/class-checkout-enforcer.php
 msgid "Your order could not be verified right now. Please try again in a few minutes."
 msgstr ""

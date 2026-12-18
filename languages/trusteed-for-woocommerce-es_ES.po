@@ -571,5 +571,9 @@ msgid "When on, your store opens three protected connections (/quote, /orders, /
 msgstr "Al encenderlo, tu tienda abre tres conexiones protegidas (/quote, /orders, /orders/{id}/paid) para que Trusteed pueda pedir tarifas de envío y crear pedidos para agentes de IA. Actívalo si quieres recibir pedidos hechos por agentes de IA. Cualquier usuario con permiso para gestionar la tienda puede cambiarlo. Viene apagado por defecto. Apagado, esas tres conexiones no existen; los agentes pueden seguir comprando por tu checkout normal. El cambio se aplica al instante."
 
 #: includes/class-checkout-enforcer.php
+msgid "This purchase needs the store's approval before it can be paid."
+msgstr "Esta compra necesita la aprobación del comercio antes de poder pagarse."
+
+#: includes/class-checkout-enforcer.php
 msgid "Your order could not be verified right now. Please try again in a few minutes."
 msgstr "No hemos podido verificar tu pedido en este momento. Inténtalo de nuevo en unos minutos."

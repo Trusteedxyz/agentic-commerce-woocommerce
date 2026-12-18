@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../includes/class-offline-safety-valve-evaluator.php
 require_once __DIR__ . '/../../includes/class-agent-event-webhook.php';
 require_once __DIR__ . '/../../includes/class-classic-meta-persister.php';
 require_once __DIR__ . '/../../includes/class-checkout-enforcer.php';
+require_once __DIR__ . '/../../includes/class-r043-hitl-gate.php';
 
 if (!function_exists('did_action')) {
     function did_action(string $hook): int
@@ -91,9 +92,9 @@ final class CheckoutEnforcerUcpNativeTest extends TestCase
         Stub_Captured_Hooks_Registry::$hooks = [];
     }
 
-    private static function client(string $outcome): object
+    private static function client(string $outcome, ?array $hitl = null): object
     {
-        return new class('https://api.trusteed.test', 'inst', 'example-secret', new Trusteed_Eval_Result($outcome, 'ok', 200)) extends Trusteed_Enforcement_Api_Client {
+        return new class('https://api.trusteed.test', 'inst', 'example-secret', new Trusteed_Eval_Result($outcome, 'ok', 200, $hitl)) extends Trusteed_Enforcement_Api_Client {
             public int $calls = 0;
             public array $payloads = [];
             public function __construct(string $a, string $b, string $c, private Trusteed_Eval_Result $eval)
@@ -136,6 +137,45 @@ final class CheckoutEnforcerUcpNativeTest extends TestCase
         self::assertSame(1, $client->calls);
         self::assertSame(['trusteed_agent_blocked'], array_keys($errors->added));
         self::assertStringContainsString('did not pass', $errors->added['trusteed_agent_blocked']);
+    }
+
+    private const HITL_PAYLOAD = ['rule_code' => 'trusteed:R043', 'reason' => 'needs approval', 'evaluation_id' => 'ev-1'];
+
+    public function test_allow_with_parked_approval_leaves_the_order_unpayable_and_clears_the_payload(): void
+    {
+        // El servidor pide aprobación (BLOCK + payload): run_evaluation lo aparca y devuelve ALLOW.
+        $client = self::client(Trusteed_Eval_Outcome::BLOCK, self::HITL_PAYLOAD);
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer($client)->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame(['trusteed_hitl_required'], array_keys($errors->added));
+        self::assertStringContainsString('approval', $errors->added['trusteed_hitl_required']);
+        self::assertNull($this->session->get(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING));
+    }
+
+    public function test_allow_without_parked_approval_passes_as_before(): void
+    {
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer(self::client(Trusteed_Eval_Outcome::ALLOW))->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame([], $errors->added);
+    }
+
+    public function test_plain_block_keeps_its_own_code_and_does_not_report_approval(): void
+    {
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer(self::client(Trusteed_Eval_Outcome::BLOCK))->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame(['trusteed_agent_blocked'], array_keys($errors->added));
+    }
+
+    public function test_store_api_path_is_untouched_even_with_a_parked_approval(): void
+    {
+        $GLOBALS['__amcp_did_action']['woocommerce_store_api_checkout_update_order_from_request'] = 1;
+        $this->session->set(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING, self::HITL_PAYLOAD);
+        $client = self::client(Trusteed_Eval_Outcome::ALLOW);
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer($client)->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame(0, $client->calls);
+        self::assertSame([], $errors->added);
+        self::assertSame(self::HITL_PAYLOAD, $this->session->get(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING));
     }
 
     public function test_outage_for_an_agent_adds_the_unverifiable_error(): void

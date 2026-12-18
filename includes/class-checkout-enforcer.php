@@ -555,6 +555,18 @@ class Trusteed_Checkout_Enforcer {
 			return;
 		}
 
+		// ALLOW con aprobación humana aparcada en sesión (run_evaluation, R043): en UCP el pedido ya está
+		// pending con enlace de pago, así que sin este error la aprobación no frenaría el pago. Se limpia
+		// el payload para que on_order_processed no estampe un pedido que no llega a crearse.
+		$parked = class_exists( 'Trusteed_R043_Hitl_Gate' ) && function_exists( 'WC' ) && WC()->session
+			? WC()->session->get( Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING )
+			: null;
+		if ( ! empty( $parked ) ) {
+			WC()->session->set( Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING, null );
+			$errors->add( 'trusteed_hitl_required', __( 'This purchase needs the store\'s approval before it can be paid.', 'trusteed-for-woocommerce' ) );
+			return;
+		}
+
 		$this->stamp_allow_meta( $order );
 	}
 
