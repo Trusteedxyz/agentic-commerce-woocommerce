@@ -41,8 +41,8 @@ Votre boutique doit être accessible en HTTPS et les permaliens ne doivent pas �
 
 ## Installation
 
-1. Téléchargez le `.zip` de la [dernière version publiée](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest).
-2. Dans WordPress : **Extensions → Ajouter → Téléverser une extension**, choisissez le fichier, cliquez sur **Installer maintenant**, puis **Activer**.
+1. Dans WordPress : **Extensions → Ajouter**, cherchez « Trusteed for WooCommerce », cliquez sur **Installer maintenant**, puis **Activer**.
+2. Sinon, téléchargez le `.zip` de la [dernière version publiée](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest) et utilisez **Extensions → Ajouter → Téléverser une extension**.
 
 Pour générer le zip vous-même :
 
@@ -120,7 +120,7 @@ Toutes les requêtes utilisent HTTPS et vont vers l'API de Trusteed (`api.truste
 - **Quand une commande d'agent est passée, remboursée ou annulée, ou que ses vérifications n'ont pas pu s'exécuter** : l'identifiant de l'agent, l'id de la commande et, pour une nouvelle commande, son total et sa devise.
 - **Chaque heure** : un contrôle avec vos réglages d'affichage des taxes et l'adresse, le titre et la date de dernière modification de vos pages publiées de Conditions, Confidentialité et Retours. Si la dernière synchronisation complète du catalogue date de plus de 4,5 heures environ, une synchronisation complète est mise en file.
 - **Une fois par jour, lors d'un changement de réglages et quand l'état de cette case change dans les réglages du pont WebMCP** : un rapport signé avec la version du plugin, les signaux de panier qu'il fournit, l'état d'« Agent orders » et celui du réglage « Catalog and score for browser agents » du pont. Ce réglage appartient au plugin distinct du pont WebMCP et est désactivé par défaut ; ce plugin ne le modifie pas, il en rapporte seulement l'état. Si l'horloge du serveur de votre boutique est décalée de plus de 10 minutes, Trusteed ignore l'état de ce réglage tant que l'heure n'est pas corrigée (le rapport est accepté mais le réglage ne s'applique pas). [traduction sans relecture native]
-- **Si vous activez l'option Stripe ou PayPal dans Payment methods** : votre clé Stripe (une clé restreinte est recommandée) ou vos identifiants PayPal, envoyés depuis votre serveur à Trusteed lorsque vous l'activez, puis de nouveau si ces identifiants changent. Désactivé par défaut.
+- **Si vous activez l'option Stripe ou PayPal dans Payment methods** : votre clé Stripe ou vos identifiants PayPal, envoyés depuis votre serveur à Trusteed lorsque vous l'activez, puis de nouveau si ces identifiants changent. Désactivé par défaut. Nous recommandons une clé Stripe restreinte (`rk_…`) avec uniquement « PaymentIntents: Write ». Trusteed n'accepte que les clés restreintes (une clé `sk_` est refusée). Pour cesser de la partager, utilisez le bouton de désactivation du panneau et révoquez la clé dans Stripe. [traduction sans relecture native]
 - **Si vous utilisez Agent orders** : votre boutique demande directement à Stripe ou PayPal, avec vos propres identifiants, si le paiement a été reçu.
 
 Déconnecter ou désinstaller prévient aussi Trusteed pour désactiver votre boutique.

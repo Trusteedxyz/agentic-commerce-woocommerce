@@ -158,7 +158,7 @@ class Trusteed_Admin_Spa_Loader {
 		$asset_dir = $this->plugin_path . 'assets/admin-spa/';
 
 		// El bundle tiene nombre estable: sin versión el navegador sigue con el JS viejo tras actualizar.
-		wp_enqueue_script( self::HANDLE_PREFIX, $script_url, array(), $this->asset_version( $asset_dir . $entry['file'] ), true );
+		wp_enqueue_script( self::HANDLE_PREFIX, $script_url, array( 'react', 'react-dom', 'react-jsx-runtime', 'wp-i18n' ), $this->asset_version( $asset_dir . $entry['file'] ), true );
 
 		// Enqueue all CSS chunks referenced in the manifest entry.
 		foreach ( $entry['css'] ?? array() as $css_file ) {

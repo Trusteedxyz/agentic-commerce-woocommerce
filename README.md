@@ -43,8 +43,8 @@ Your store must be reachable over HTTPS, and permalinks must not be set to "Plai
 
 ## Install
 
-1. Download the `.zip` from the [latest release](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest).
-2. In WordPress: **Plugins → Add New → Upload Plugin**, choose the file, click **Install Now**, then **Activate**.
+1. In WordPress: **Plugins → Add New**, search for "Trusteed for WooCommerce", click **Install Now**, then **Activate**.
+2. Alternatively, download the `.zip` from the [latest release](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest) and use **Plugins → Add New → Upload Plugin**.
 
 To build the zip yourself:
 
@@ -122,7 +122,7 @@ All requests use HTTPS and go to Trusteed's API (`api.trusteed.xyz` unless your 
 - **When an agent order is placed, refunded or cancelled, or its checks could not run**: the agent identifier, the order id, and the total and currency of a new order.
 - **Once an hour**: a check-in with your tax display settings and the address, title and last-modified date of your published Terms, Privacy and Returns pages. If the last full catalog sync is more than about 4.5 hours old, a full sync is queued.
 - **Once a day, when settings change and when that checkbox changes state in the WebMCP bridge settings**: a signed report of the plugin version, which cart signals it provides, whether Agent orders is on and whether the bridge's «Catalog and score for browser agents» setting is on. That setting belongs to the separate WebMCP bridge plugin and is off by default; this plugin does not change it, it only reports its state. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected (the report is accepted but the setting does not apply).
-- **If you turn on the Stripe or PayPal option under Payment methods**: your Stripe key (a restricted key is recommended) or PayPal credentials, sent from your server to Trusteed when you turn it on and again if those credentials change. Off by default.
+- **If you turn on the Stripe or PayPal option under Payment methods**: your Stripe key or PayPal credentials, sent from your server to Trusteed when you turn it on and again if those credentials change. Off by default. We recommend a restricted Stripe key (`rk_…`) with only "PaymentIntents: Write". Trusteed only accepts restricted keys (an `sk_` key is rejected). To stop sharing it, use the deactivate button in the panel and revoke the key in Stripe.
 - **If you use Agent orders**: your store asks Stripe or PayPal directly, with your own credentials, whether the payment was received.
 
 Disconnecting or uninstalling also tells Trusteed to deactivate your store.

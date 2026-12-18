@@ -1,12 +1,10 @@
 === Trusteed for WooCommerce ===
-Contributors: trusteed
+Contributors: trusteedxyz
 Tags: ai, mcp, agentic-commerce, ai-agents, woocommerce
-Requires at least: 6.0
+Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 8.1
 Stable tag: 2.5.21
-WC requires at least: 8.0
-WC tested up to: 11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,7 +32,7 @@ For more information, visit [trusteed.xyz](https://trusteed.xyz).
 
 == Installation ==
 
-1. Download the `.zip` from the [latest release](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest) and upload it in Plugins > Add New > Upload Plugin (or upload the unzipped `trusteed-for-woocommerce` folder to `/wp-content/plugins/`)
+1. In your WordPress admin go to Plugins > Add New, search for "Trusteed for WooCommerce" and click Install Now. Alternatively, download the `.zip` and upload it in Plugins > Add New > Upload Plugin (or upload the unzipped `trusteed-for-woocommerce` folder to `/wp-content/plugins/`)
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Open the "Trusteed" menu. Until the store is connected, the panel shows a link, "WooCommerce > Trusteed", to the connection page
 4. On the "Connect your store to Trusteed" screen, enter your Trusteed email and a password. If you do not have an account, one is created automatically (a new password needs at least 10 characters with upper- and lowercase letters, a number and a symbol; accounts that sign in with Google have no password and cannot use this form)
@@ -136,7 +134,7 @@ This plugin is a connector for the **Trusteed** service and requires a Trusteed 
 * **Browser-agent signature** — `POST /v1/embed/agentic-tools/verify-agent-signature`. Triggered only when a request to your store carries the three signature headers of an AI agent that browses your site and the setting "Browser agents with a signature" is not Off. Sends your merchant identifier, the request method and address, and the signature-related request headers (never cookies or authorization headers). Authenticated with a secret your installation holds.
 * **Admin panel** — `POST /v1/embed/wp/issue-token`. Sends your merchant identifier, the WordPress user id of the administrator and the fact that they can manage WooCommerce, to obtain a short-lived token. Triggered when you open the Trusteed panel. The panel then loads its data from the Trusteed API from your browser, with that token.
 * **Discovery documents** — `GET {API}/.well-known/ucp?store={slug}`, `GET {API}/.well-known/ucp-capabilities.json?store={slug}` and `GET {API}/{slug}/.well-known/agent-card.json`. Sends your store's slug in the address and nothing about the visitor. Triggered when someone asks your store for `/.well-known/ucp`, `/.well-known/ucp-capabilities.json` or `/.well-known/agent-card.json` and nothing else on your site answers; the copy is cached for 5 minutes.
-* **Your Stripe or PayPal account (optional, off by default)** — `POST /v1/embed/merchant/payment-methods/stripe/connect`, `POST /v1/embed/merchant/payment-methods/paypal/connect` and `POST /v1/embed/merchant/payment-methods/paypal/disconnect`. Triggered only after you choose "Use my WooCommerce Stripe account" or "Use my WooCommerce PayPal account" in Payment methods. Sends, from your server and never through the browser, the Stripe key set in the WooCommerce Stripe plugin (a restricted key is recommended) or the PayPal client id and secret set in WooCommerce PayPal Payments, and the mode. They are sent from your server to Trusteed when you turn the option on and again whenever those credentials change. While the option is on, a change of those credentials sends them again, and disconnecting PayPal there disconnects it in Trusteed.
+* **Your Stripe or PayPal account (optional, off by default)** — `POST /v1/embed/merchant/payment-methods/stripe/connect`, `POST /v1/embed/merchant/payment-methods/paypal/connect` and `POST /v1/embed/merchant/payment-methods/paypal/disconnect`. Triggered only after you choose "Use my WooCommerce Stripe account" or "Use my WooCommerce PayPal account" in Payment methods. Sends, from your server and never through the browser, the Stripe key set in the WooCommerce Stripe plugin or the PayPal client id and secret set in WooCommerce PayPal Payments, and the mode. They are sent from your server to Trusteed when you turn the option on and again whenever those credentials change. While the option is on, a change of those credentials sends them again, and disconnecting PayPal there disconnects it in Trusteed. We recommend a restricted key (rk_…) with only “PaymentIntents: Write”. Trusteed only accepts restricted keys; to stop sharing it, use the deactivate button in the panel and revoke it in Stripe.
 * **Payment confirmation (only if "Agent orders" is on)** — your store calls Stripe (`https://api.stripe.com/v1/payment_intents/{id}`) or PayPal (`https://api-m.paypal.com`, or `https://api-m.sandbox.paypal.com` in sandbox mode) with your own credentials, to check that a payment was received before an order is marked as paid. Sends the payment reference and your credentials, to Stripe or PayPal only. Stripe: [terms](https://stripe.com/legal/ssa) and [privacy](https://stripe.com/privacy). PayPal: [terms](https://www.paypal.com/legalhub/paypal/useragreement-full) and [privacy](https://www.paypal.com/webapps/mpp/ua/privacy-full).
 * **Disconnect and uninstall** — `POST /api/v1/plugin/disconnect` and `POST /api/v1/plugin/disconnect/confirm`. Sends nothing beyond your API key and, in the second call, a one-time confirmation token. Triggered when you click "Disconnect store" and when you uninstall the plugin.
 
@@ -147,6 +145,12 @@ All requests use HTTPS.
 Service provider: Trusteed — [https://trusteed.xyz](https://trusteed.xyz)
 Terms of Use: [https://trusteed.xyz/en/terms](https://trusteed.xyz/en/terms)
 Privacy Policy: [https://trusteed.xyz/en/privacy](https://trusteed.xyz/en/privacy)
+
+== Source code ==
+
+draft: URL del fuente por completar tras B1
+
+The admin panel (`assets/admin-spa/`) and the checkout tools script (`assets/js/checkout-tools.iife.js`) are compiled and minified. Their human-readable source and build instructions will be linked here.
 
 == Changelog ==
 

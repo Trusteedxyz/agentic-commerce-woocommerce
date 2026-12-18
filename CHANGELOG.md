@@ -6,8 +6,18 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 
 ## [Unreleased] - 2.5.22-wip
 
+### Added
+
+- (draft) The connection form now says, right above the "Connect my store" button, what is sent to Trusteed (your email and password, store URL and name, and WooCommerce version, to create or link your account) and links the Terms of Service and the Privacy Policy. The password is sent over HTTPS to sign in and is not stored in WordPress.
+- (draft) The plugin adds a suggested text to WordPress's privacy guide (Settings > Privacy) describing what the store sends to Trusteed once connected.
+- (draft) Stripe sync can now be switched off from the plugin: a new DELETE on the `trusteed/v1/stripe-sync` route (same permissions as before) removes the opt-in, and after that a change in the Stripe settings no longer sends the key again. As with PayPal, it does not call Trusteed; revoke the key in Stripe to stop it for good.
+
 ### Changed
 
+- (draft) Stripe sync now accepts only restricted keys (`rk_`). A full secret key (`sk_`) is no longer read or sent; the status then reports `rejected_reason: secret_key_not_allowed` and `available: false`, never the key. If you used an `sk_` key, create a restricted key with only "PaymentIntents: Write" and set it in the WooCommerce Stripe plugin. The same key is used to confirm payments when "Agent orders" is on, so Agent orders needs the restricted key too.
+- Requires WordPress 6.6 or newer (the admin panel will use the React libraries that WordPress itself provides) and declares WooCommerce as a required plugin (`Requires Plugins`). The panel script now lists `react`, `react-dom`, `react-jsx-runtime` and `wp-i18n` as dependencies.
+- Preparation for the WordPress.org directory: `wp_parse_url()` replaces `parse_url()`, the plugin no longer calls `load_plugin_textdomain()` (WordPress loads translations for plugins hosted on WordPress.org by itself), globals in `uninstall.php` and the panel view are prefixed, "Tested up to" lives only in `readme.txt`, and the zip no longer includes `PRIVACY_POLICY.md` (its content is in `readme.txt`) and has the folder name `trusteed-for-woocommerce`.
+- (draft) `readme.txt`: contributor `trusteedxyz`, installation from Plugins > Add New first, an "External services" sentence about restricted Stripe keys, and a "Source code" section (draft: URL del fuente por completar tras B1).
 - The signed capabilities report to Trusteed now also says whether the «Catalog and score for browser agents» setting of the separate WebMCP bridge plugin is on (`networkToolsEnabled`; true only if that plugin is active and its setting is on, off by default) and carries the current UTC time (`sentAt`) inside the signed body. It is sent right away when you save the bridge settings and that state changes (it never breaks saving; if the API is slow, saving can take up to ~5 s longer; if sending fails it is retried on the first request after an hour-long wait), and, as before, once a day. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected (the report is accepted but the setting does not apply). The plugin does not change that setting. Draft text, pending approval.
 
 ### Fixed

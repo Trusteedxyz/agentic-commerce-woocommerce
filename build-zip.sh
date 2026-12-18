@@ -23,13 +23,19 @@ mkdir -p "${STAGE}"
 cp "${REPO_DIR}/trusteed-for-woocommerce.php" "${STAGE}/"
 cp "${REPO_DIR}/uninstall.php"                "${STAGE}/"
 cp "${REPO_DIR}/readme.txt"                   "${STAGE}/"
-cp "${REPO_DIR}/PRIVACY_POLICY.md"            "${STAGE}/"
 cp -r "${REPO_DIR}/includes/"                 "${STAGE}/includes/"
 cp -r "${REPO_DIR}/assets/"                   "${STAGE}/assets/"
 cp -r "${REPO_DIR}/languages/"                "${STAGE}/languages/"
 
-# Quitar de la copia lo que no debe distribuirse.
+# El manifest de Vite se publica sin el directorio oculto .vite/ (el loader lee ambas rutas).
+if [ -f "${STAGE}/assets/admin-spa/.vite/manifest.json" ]; then
+  mv "${STAGE}/assets/admin-spa/.vite/manifest.json" "${STAGE}/assets/admin-spa/manifest.json"
+  rmdir "${STAGE}/assets/admin-spa/.vite"
+fi
+
+# Quitar de la copia lo que no debe distribuirse (PRIVACY_POLICY.md ya no se copia: lo cubre el readme.txt).
 rm -rf "${STAGE}/assets/screenshots"
+rm -f "${STAGE}"/assets/video-preview-*.gif   # vistas previas del README (5 MB), no del plugin instalado
 find "${STAGE}" -name "*.test.*" -delete
 find "${STAGE}" -name ".gitignore" -delete
 find "${STAGE}" -name ".DS_Store" -delete

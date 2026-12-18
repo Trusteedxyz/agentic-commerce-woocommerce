@@ -41,8 +41,8 @@ Tu tienda debe ser accesible por HTTPS y los enlaces permanentes no pueden estar
 
 ## Instalación
 
-1. Descarga el `.zip` de la [última versión publicada](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest).
-2. En WordPress: **Plugins → Añadir nuevo → Subir plugin**, elige el archivo, pulsa **Instalar ahora** y luego **Activar**.
+1. En WordPress: **Plugins → Añadir nuevo**, busca «Trusteed for WooCommerce», pulsa **Instalar ahora** y luego **Activar**.
+2. Como alternativa, descarga el `.zip` de la [última versión publicada](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest) y usa **Plugins → Añadir nuevo → Subir plugin**.
 
 Para generar el zip tú mismo:
 
@@ -120,7 +120,7 @@ Todas las peticiones usan HTTPS y van a la API de Trusteed (`api.trusteed.xyz`, 
 - **Cuando se realiza, reembolsa o cancela un pedido de agente, o no pudieron ejecutarse sus comprobaciones**: el identificador del agente, el id del pedido y, en un pedido nuevo, su total y moneda.
 - **Cada hora**: una comprobación con tus ajustes de visualización de impuestos y la dirección, título y fecha de última modificación de tus páginas publicadas de Términos, Privacidad y Devoluciones. Si la última sincronización completa del catálogo tiene más de unas 4,5 horas, se encola una completa.
 - **Una vez al día, al cambiar ajustes y cuando cambia el estado de esa casilla en los ajustes del puente WebMCP**: un informe firmado con la versión del plugin, qué señales de carrito aporta, si «Pedidos de agentes» está activado y si el ajuste «Catalog and score for browser agents» del puente está activado. Ese ajuste pertenece al plugin del puente WebMCP, que es independiente, y viene apagado por defecto; este plugin no lo cambia, solo informa de su estado. Si el reloj del servidor de tu tienda está desviado más de 10 minutos, Trusteed ignora el estado de ese ajuste hasta que se corrija la hora (el reporte se acepta pero no aplica el ajuste).
-- **Si activas la opción de Stripe o PayPal en Métodos de pago**: tu clave de Stripe (se recomienda una clave restringida) o tus credenciales de PayPal, enviadas desde tu servidor a Trusteed cuando lo activas y de nuevo si esas credenciales cambian. Desactivado por defecto.
+- **Si activas la opción de Stripe o PayPal en Métodos de pago**: tu clave de Stripe o tus credenciales de PayPal, enviadas desde tu servidor a Trusteed cuando lo activas y de nuevo si esas credenciales cambian. Desactivado por defecto. Recomendamos una clave restringida de Stripe (`rk_…`) con solo «PaymentIntents: Write». Trusteed solo acepta claves restringidas (una `sk_` se rechaza). Para dejar de compartirla, usa el botón de desactivar del panel y revócala en Stripe.
 - **Si usas Pedidos de agentes**: tu tienda pregunta directamente a Stripe o PayPal, con tus propias credenciales, si se recibió el pago.
 
 Desconectar o desinstalar también avisa a Trusteed para dar de baja tu tienda.

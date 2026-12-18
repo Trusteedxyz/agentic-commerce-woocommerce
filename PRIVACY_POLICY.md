@@ -32,7 +32,7 @@ At every checkout (classic and Blocks), including checkouts by ordinary customer
 
 ### Only if you turn it on
 
-If you enable the Stripe or PayPal option under Payment methods, the plugin sends from your server to Trusteed your Stripe API key, or the PayPal client id, secret and mode set in WooCommerce PayPal Payments. They are sent when you turn the option on and again if those credentials change. This option is off by default.
+If you enable the Stripe or PayPal option under Payment methods, the plugin sends from your server to Trusteed your Stripe API key, or the PayPal client id, secret and mode set in WooCommerce PayPal Payments. They are sent when you turn the option on and again if those credentials change. This option is off by default. Only restricted Stripe keys (`rk_`) are accepted. To stop sharing the key, use the deactivate button in the panel and revoke the key in Stripe.
 
 ## What Data Is NOT Sent
 
