@@ -23,7 +23,7 @@ At every checkout (classic and Blocks), including checkouts by ordinary customer
 ### Hourly and daily
 
 - Hourly: your tax settings, and the address, title and date of your Terms, Privacy and Returns pages.
-- Daily, and right away when you save the WebMCP bridge settings: the plugin version, its settings, which cart signals the plugin provides, whether Agent orders is on, whether the bridge's «Catalog and score for browser agents» setting is on (`networkToolsEnabled`, true only if that separate plugin is active and the setting is on; off by default) and the current UTC time (`sentAt`). The report is signed with your installation's secret. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected.
+- Daily, and right away when that checkbox changes state in the WebMCP bridge settings: the plugin version, its settings, which cart signals the plugin provides, whether Agent orders is on, whether the bridge's «Catalog and score for browser agents» setting is on (`networkToolsEnabled`, true only if that separate plugin is active and the setting is on; off by default) and the current UTC time (`sentAt`). The report is signed with your installation's secret. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected.
 
 ### When you connect and when you use the panel
 

@@ -8,7 +8,7 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 
 ### Changed
 
-- The signed capabilities report to Trusteed now also says whether the «Catalog and score for browser agents» setting of the separate WebMCP bridge plugin is on (`networkToolsEnabled`; true only if that plugin is active and its setting is on, off by default) and carries the current UTC time (`sentAt`) inside the signed body. It is sent right away when you save the bridge settings and that state changes (it does not delay or break saving them: if sending fails it is retried within an hour), and, as before, once a day. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected (the report is accepted but the setting does not apply). The plugin does not change that setting. Draft text, pending approval.
+- The signed capabilities report to Trusteed now also says whether the «Catalog and score for browser agents» setting of the separate WebMCP bridge plugin is on (`networkToolsEnabled`; true only if that plugin is active and its setting is on, off by default) and carries the current UTC time (`sentAt`) inside the signed body. It is sent right away when you save the bridge settings and that state changes (it never breaks saving; if the API is slow, saving can take up to ~5 s longer; if sending fails it is retried on the first request after an hour-long wait), and, as before, once a day. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected (the report is accepted but the setting does not apply). The plugin does not change that setting. Draft text, pending approval.
 
 ### Fixed
 
