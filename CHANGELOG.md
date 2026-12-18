@@ -13,7 +13,7 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 
 ### Fixed
 
-- Orders created through the native UCP checkout of WooCommerce (WooCommerce 11.4 and newer) now go through your rules. Before, that checkout could create an order without your rules being checked. The order is evaluated as an agent's order: if your rules block it, it stays as a draft and cannot be paid; if a rule needs your approval, it stays as a draft until you approve it (when the server evaluates that rule). Approval rules do not stop an agent that arrives without an identity until the server applies them to anonymous agents. It only matters if your store receives purchases through WooCommerce's own UCP checkout (WooCommerce 11.4 or newer); on other stores nothing changes.
+- Orders created through the native UCP checkout of WooCommerce (WooCommerce 11.4 and newer) now go through your rules. Before, that checkout could create an order without your rules being checked. The order is evaluated as an agent's order: if your rules block it, it stays as a draft and cannot be paid; if a rule needs your approval, it stays as a draft and cannot be paid. Approval rules do not apply yet to agents that do not identify themselves. It only matters if your store receives purchases through WooCommerce's own UCP checkout (WooCommerce 11.4 or newer); on other stores nothing changes.
 
 ### Privacy
 

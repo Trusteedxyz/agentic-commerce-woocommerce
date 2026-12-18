@@ -178,6 +178,33 @@ final class CheckoutEnforcerUcpNativeTest extends TestCase
         self::assertSame(self::HITL_PAYLOAD, $this->session->get(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING));
     }
 
+    public function test_stale_parked_payload_from_another_checkout_does_not_block_a_clean_allow(): void
+    {
+        $this->session->set(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING, ['rule_code' => 'old']);
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer(self::client(Trusteed_Eval_Outcome::ALLOW))->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame([], $errors->added);
+        self::assertNull($this->session->get(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING));
+    }
+
+    public function test_block_with_a_stale_parked_payload_leaves_the_session_clean(): void
+    {
+        $this->session->set(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING, ['rule_code' => 'old']);
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer(self::client(Trusteed_Eval_Outcome::BLOCK))->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame(['trusteed_agent_blocked'], array_keys($errors->added));
+        self::assertNull($this->session->get(Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING));
+    }
+
+    public function test_approval_parked_by_this_evaluation_blocks_even_without_a_session(): void
+    {
+        // Sin sesión park_in_session no hace nada: la aprobación se sigue frenando.
+        $GLOBALS['trusteed_test_wc'] = (object) ['session' => null, 'cart' => new Trusteed_Ucp_Test_Cart()];
+        $errors = new Trusteed_Ucp_Test_Errors();
+        $this->enforcer(self::client(Trusteed_Eval_Outcome::BLOCK, self::HITL_PAYLOAD))->enforce_rules_ucp_native(new Trusteed_Ucp_Test_Order(), $errors);
+        self::assertSame(['trusteed_hitl_required'], array_keys($errors->added));
+    }
+
     public function test_outage_for_an_agent_adds_the_unverifiable_error(): void
     {
         $client = self::client(Trusteed_Eval_Outcome::INDETERMINATE);

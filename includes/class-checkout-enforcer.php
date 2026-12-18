@@ -83,6 +83,9 @@ class Trusteed_Checkout_Enforcer {
 	/** 2.5.2: motivo estructurado del último run_evaluation() (BLOCK/UNAVAILABLE); null en ALLOW. */
 	private ?array $last_agent_reason = null;
 
+	/** Aprobación humana (R043) aparcada por la ÚLTIMA run_evaluation(); null si esa evaluación no la pidió. */
+	private ?array $last_hitl_payload = null;
+
 	/** 2.5.2: verificador de la firma RFC 9421 de un agente de navegador (null = desactivado). */
 	private ?Trusteed_Browser_Agent_Signature $browser_signature;
 
@@ -535,6 +538,10 @@ class Trusteed_Checkout_Enforcer {
 			);
 		} finally {
 			$this->force_agentic = false;
+			// Se limpia siempre (también un payload de otro checkout) para que on_order_processed no estampe un pedido que no llega a pagarse.
+			if ( class_exists( 'Trusteed_R043_Hitl_Gate' ) && function_exists( 'WC' ) && WC()->session ) {
+				WC()->session->set( Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING, null );
+			}
 		}
 
 		if ( self::DECISION_UNAVAILABLE === $decision ) {
@@ -555,14 +562,10 @@ class Trusteed_Checkout_Enforcer {
 			return;
 		}
 
-		// ALLOW con aprobación humana aparcada en sesión (run_evaluation, R043): en UCP el pedido ya está
-		// pending con enlace de pago, así que sin este error la aprobación no frenaría el pago. Se limpia
-		// el payload para que on_order_processed no estampe un pedido que no llega a crearse.
-		$parked = class_exists( 'Trusteed_R043_Hitl_Gate' ) && function_exists( 'WC' ) && WC()->session
-			? WC()->session->get( Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING )
-			: null;
-		if ( ! empty( $parked ) ) {
-			WC()->session->set( Trusteed_R043_Hitl_Gate::SESSION_HITL_PENDING, null );
+		// ALLOW con aprobación humana pedida por ESTA evaluación (R043): en UCP el pedido ya está pending con
+		// enlace de pago, así que sin este error la aprobación no frenaría el pago. Se lee la propiedad, no la
+		// sesión: un payload viejo no bloquea y sin sesión (park_in_session no hace nada) también se frena.
+		if ( null !== $this->last_hitl_payload ) {
 			$errors->add( 'trusteed_hitl_required', __( 'This purchase needs the store\'s approval before it can be paid.', 'trusteed-for-woocommerce' ) );
 			return;
 		}
@@ -660,6 +663,7 @@ class Trusteed_Checkout_Enforcer {
 	 */
 	private function run_evaluation( \Closure $build_context, array $request_tokens = array() ): string {
 		$this->last_agent_reason = null;
+		$this->last_hitl_payload = null;
 		$decision                = $this->run_evaluation_guarded( $build_context, $request_tokens );
 		// La marca agéntica sobrevive a BLOCK/UNAVAILABLE: un agente bloqueado que reenvía sin
 		// llamar a ninguna tool no pasa a evaluarse como persona. Sólo ALLOW la consume.
@@ -927,6 +931,7 @@ class Trusteed_Checkout_Enforcer {
 			&& class_exists( 'Trusteed_R043_Hitl_Gate' )
 		) {
 			Trusteed_R043_Hitl_Gate::park_in_session( $result->hitl_payload );
+			$this->last_hitl_payload = $result->hitl_payload;
 			return 'ALLOW'; // Order proceeds → gate freezes it to pending.
 		}
 
