@@ -1,6 +1,6 @@
-# AgenticMCPStores for WooCommerce — Merchant Installation Guide
+# Trusteed for WooCommerce: Merchant Installation Guide
 
-A step-by-step guide to connect your WooCommerce store to AI shopping agents.
+A step-by-step guide to connect your WooCommerce store to Trusteed, so that you decide what AI shopping agents may do in your store.
 
 ---
 
@@ -9,11 +9,12 @@ A step-by-step guide to connect your WooCommerce store to AI shopping agents.
 1. [Prerequisites](#1-prerequisites)
 2. [Installation](#2-installation)
 3. [Your Trusteed Account](#3-your-trusteed-account)
-4. [Configure the Plugin](#4-configure-the-plugin)
-5. [First Catalog Sync](#5-first-catalog-sync)
+4. [Connect Your Store](#4-connect-your-store)
+5. [Catalog Sync](#5-catalog-sync)
 6. [Verify Everything Works](#6-verify-everything-works)
-7. [Troubleshooting](#7-troubleshooting)
-8. [Support](#8-support)
+7. [Optional Settings](#7-optional-settings)
+8. [Troubleshooting](#8-troubleshooting)
+9. [Support](#9-support)
 
 ---
 
@@ -23,8 +24,8 @@ Before installing, make sure your site meets these requirements:
 
 | Requirement     | Minimum Version                  |
 | --------------- | -------------------------------- |
-| WordPress       | 6.8 or later                     |
-| WooCommerce     | 8.0 or later                     |
+| WordPress       | 6.0 or later (tested up to 7.0)  |
+| WooCommerce     | 8.0 or later (tested up to 11.0) |
 | PHP             | 7.4 or later                     |
 | SSL Certificate | Required (HTTPS must be enabled) |
 
@@ -32,19 +33,13 @@ You will also need:
 
 - **Admin access** to your WordPress dashboard
 - **At least one published product** in WooCommerce (so the sync has something to send)
-- An active internet connection from your server to `api.trusteed.xyz`
+- Outbound HTTPS access from your server to `api.trusteed.xyz`
 
-### How to check your WooCommerce version
-
-1. Go to **WooCommerce > Status** in your WordPress admin menu
-2. Look for the "WC Version" field under "WordPress Environment"
-3. If your version is below 8.0, update WooCommerce before proceeding
-
-### How to check your PHP version
+### How to check your WooCommerce and PHP versions
 
 1. Go to **WooCommerce > Status** in your WordPress admin menu
-2. Look for the "PHP Version" field under "Server Environment"
-3. If your version is below 7.4, contact your hosting provider to upgrade
+2. Look for the "WC Version" field under "WordPress Environment" and the "PHP Version" field under "Server Environment"
+3. If your WooCommerce version is below 8.0, update WooCommerce. If your PHP version is below 7.4, ask your hosting provider to upgrade it
 
 ---
 
@@ -67,7 +62,7 @@ You will also need:
 If you need a specific older version instead of the newest one, every published version is listed on
 the [Releases page](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases).
 
-After activation, you will see a new menu item: **WooCommerce > Trusteed**.
+After activation, a new **Trusteed** menu appears in your WordPress admin. Until the store is connected, its panel shows a link, **WooCommerce > Trusteed**, that opens the connection page.
 
 ---
 
@@ -81,58 +76,67 @@ You do **not** need an API key to start. The plugin connects with the email and 
 
 Your store must also meet two conditions, or the connection is refused:
 
-- It must be reachable from the internet over **HTTPS**. A local store needs a public tunnel (for example ngrok); `http://` and `localhost` addresses are rejected.
+- It must be reachable from the internet over **HTTPS**. A local store needs a public tunnel (for example ngrok); local and private addresses are rejected.
 - WordPress **Settings > Permalinks** must not be set to _Plain_ (WooCommerce's REST API does not work with plain permalinks).
 
 > **Keep your password private.** The plugin sends it once to Trusteed over HTTPS and then stores only the credentials it receives back, encrypted.
 
 ---
 
-## 4. Configure the Plugin
+## 4. Connect Your Store
 
-1. In your WordPress admin, go to **WooCommerce > Trusteed**
+1. In your WordPress admin, open the **Trusteed** menu and follow the **WooCommerce > Trusteed** link (or go to `admin.php?page=agenticmcp-settings`)
 2. On the **"Connect your store to Trusteed"** screen, enter your **email** and **password**
-
-   <!-- Screenshot reference: settings-connect-form.png -->
-
 3. Click **"Connect my store"**
-4. Wait a few seconds. The page reloads and shows a **green "Connected" badge**, and your store's **MCP endpoint**
+4. Wait a few seconds. The page reloads and shows a **green "Connected" badge** and your store's **MCP endpoint**
+5. **Test connection** checks the link at any time
 
-   <!-- Screenshot reference: settings-connected-badge.png -->
-
-If you see a red message instead, check the [Troubleshooting](#7-troubleshooting) section below.
+If you see a red message instead, check the [Troubleshooting](#8-troubleshooting) section below.
 
 ### Alternative: connect with an API key
 
-Under **"Prefer not to use a password?"** the page offers **"Connect with API key"**. Use it only to **reconnect a store that already exists** in Trusteed, with a key issued for that store. It cannot create a new store, and it does not set up the checkout-enforcement secrets that **"Connect my store"** does. A key from the _Developers_ page (`agnt_...`) is an agent key and is not accepted here.
+Under **"Prefer not to use a password?"** the page offers **"Connect with API key"**. Use it only to **reconnect a store that already exists** in Trusteed, with a key issued for that store. It cannot create a new store, and it does not set up the checkout-check secrets that **"Connect my store"** does. A key from the _Developers_ page (`agnt_...`) is an agent key and is not accepted here.
+
+### Reconnecting a store
+
+If the store was already connected with your account, Trusteed asks you to prove you control the domain before it issues new credentials. The plugin does it for you: it publishes a one-time token at `/.well-known/amcp-verify.txt` for a few minutes and removes it afterwards. If your web server does not pass `/.well-known/` requests to WordPress, allow them and connect again.
 
 ---
 
-## 5. First Catalog Sync
+## 5. Catalog Sync
 
-Connecting your store does **not** push your existing catalog by itself. From then on, the plugin sends a product to Trusteed through WooCommerce hooks whenever it is **created, edited or deleted**, or its **stock changes**. Each request carries catalog data (titles, descriptions, prices, images, categories, stock status) over HTTPS.
+**Connecting your store does not send your catalog at that moment.** The plugin sends it in the background:
 
-To send a catalog that already exists, see [Manual sync](#manual-sync) below.
+- After the plugin's next **hourly check-in** with Trusteed, a full sync is queued if the store has never synced or the last full sync is more than about 4.5 hours old. It sends one page of 100 products per background task and resumes where it stopped if a batch fails.
+- From then on, a product is sent whenever it is **created, edited or deleted** (including moving it to the trash), or its **stock changes**.
 
-**What gets synced:**
+All of this relies on your site's **scheduled tasks** (Action Scheduler, which WooCommerce includes, or WP-Cron) running. On a site with very little traffic, or with WP-Cron disabled and no server cron, they may not run on time.
 
-- Product titles, descriptions, and short descriptions
-- Prices (regular and sale prices)
-- Product images (URLs only, images are not uploaded)
-- Categories and tags
+To send the catalog right away, use the **"Sync catalog now"** button on the connection page (see [Manual sync](#manual-sync)).
+
+**What gets synced** (published products only):
+
+- Product name, SKU, description and short description (HTML tags removed)
+- Regular price and sale price, and the store currency
+- Product images (URLs and alt text; images are not uploaded)
+- Categories and tags, and the product type
 - Stock status and quantity
-- Variable products are sent as one product; their individual variations are not sent
+- The link to the product
+- Variable products: **their variations** (up to 100 per product), each with its title, price, SKU, stock and attributes
+
+A product with no price, no name or no valid link is left out of the sync and counted, instead of making the whole batch fail.
 
 **What does NOT get synced:**
 
-- Customer data (names, emails, addresses)
-- Order history
-- Payment information
+- Customer data (names, emails, phone numbers, addresses)
+- Product reviews and ratings
 - Private or draft products
+
+The plugin also sends some order and checkout data, described in [What leaves your store](../README.md#what-leaves-your-store) and, request by request, under **External services** in [`readme.txt`](../readme.txt).
 
 ### Manual sync
 
-The **"Sync catalog now"** button on the settings page (Trusteed for WooCommerce, version 2.5.12 or later) sends all your published products to Trusteed and tells you how many were synced; if a request fails it shows the error instead of a success message. In versions before 2.5.12 the button only refreshed the connection and reported success without sending any product: update the plugin, or use WP-CLI as shown below.
+The **"Sync catalog now"** button sends all your published products to Trusteed and tells you how many were synced; if a request fails it shows the error instead of a success message.
 
 To push the whole catalog from the command line instead (for example, on a server without access to the settings page), run this from the WordPress root with WP-CLI, as an administrator:
 
@@ -140,24 +144,23 @@ To push the whole catalog from the command line instead (for example, on a serve
 wp eval 'echo json_encode( ( new Trusteed_Catalog_Sync( new Trusteed_Api_Client() ) )->sync_full_catalog() );' --user=admin
 ```
 
-It prints `total_synced`, `total_created`, `total_updated` and `total_errors`. A run with `total_errors` greater than 0 means the API rejected a batch; check the PHP error log for `[amcp.catalog_sync]` lines.
+It prints `total_synced`, `total_created`, `total_updated` and `total_errors`. A run with `total_errors` greater than 0 means the API rejected a batch; check **WooCommerce > Status > Logs** (source `trusteed`).
 
 ---
 
 ## 6. Verify Everything Works
 
-After the initial sync, verify that your store is properly connected:
-
 ### Check 1: Connection status
 
-Go to **WooCommerce > Trusteed**. You should see:
+Open the connection page (**WooCommerce > Trusteed**). You should see:
 
 - A **green "Connected" badge**
 - Your store's **MCP endpoint**
+- A **Last sync** date once the first sync has run
 
 ### Check 2: Your catalog is visible to agents
 
-Ask the MCP endpoint shown on the settings page directly (replace `<endpoint>` with it, using the `https://trusteed.xyz/<store-slug>/mcp/discovery` form):
+Ask the MCP endpoint shown on the connection page directly (replace `<endpoint>` with it):
 
 ```
 curl -s -X POST <endpoint> \
@@ -165,62 +168,91 @@ curl -s -X POST <endpoint> \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_products","arguments":{"query":"a word from one of your products"}}}'
 ```
 
-The response should list your products with prices and images. Zero results right after connecting is expected until the catalog has been pushed (see [Manual sync](#manual-sync)).
+The response should list your products with prices and images. Zero results right after connecting is expected until the first sync has run (see [Catalog Sync](#5-catalog-sync)).
 
 ### Check 3: Test with an AI agent
 
-1. Go to [claude.ai](https://claude.ai) or ChatGPT and add your store's MCP endpoint as a connector (choose **"No authentication"** for catalog browsing)
+1. In an AI assistant that supports MCP connectors (for example Claude or ChatGPT), add your store's MCP endpoint as a connector
 2. Ask the agent: _"Search for products in this store"_
 3. The agent should return products from your catalog
-4. If you have the demo store configured, you can test at `https://trusteed.xyz/demo-store`
 
-### Check 4: Automatic sync verification
+### Check 4: Automatic sync
 
 1. Go to **Products** in WooCommerce and edit any product
 2. Change the price and click **Update**
-3. Run the search from Check 2 again
-4. The product should now show the new price, confirming the hook fired
+3. Wait a minute (the update is sent in the background), then run the search from Check 2 again
+4. The product should now show the new price
+
+### Check 5: Your panel
+
+Open the **Trusteed** menu. It has seven entries: **Home**, **My sales**, **Agents**, **My rules**, **Payment methods**, **Trust** and **Settings**. Under **My rules** you choose which rules are on and how far agents may go; under **My sales > To approve** you decide on the purchases that a rule paused for your approval.
 
 ---
 
-## 7. Troubleshooting
+## 7. Optional Settings
+
+On the connection page (**WooCommerce > Trusteed**), under **Checkout protection**:
+
+| Setting                         | Default                | What it does                                                                                                                                                                                                                                                                      |
+| ------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| If Trusteed does not answer     | **Block (recommended)** | An AI agent that cannot be checked does not get through; shoppers are not blocked because of it. **Allow and record** usually lets the checkout through and records the missed check (an agent whose identity cannot be verified is still stopped). It takes effect after you deactivate and activate the plugin. |
+| Browser agents with a signature | **Observe**            | Checks the signature of an AI agent that browses your site and records it, changing nothing. **Enforce** only takes effect once Trusteed enables full signature verification. **Off** does not check signatures.                                                                    |
+| WebMCP checkout tools           | **Off**                | Adds tools to your checkout page for AI agents that browse your site. They never place the order or charge: the buyer confirms.                                                                                                                                                  |
+| Agent orders                    | **Off**                | Lets Trusteed request shipping rates and create orders in your store for AI agents. A payment is marked as paid only after your own Stripe or PayPal account confirms it; otherwise the order is put **On hold**. Payments that an agent settles itself are in testing (no real money). |
+
+Below it, **Returns and withdrawal page** lets you choose the published page that explains returns and the right of withdrawal. If you choose none, the WooCommerce "Refund and returns" page is used when it is published.
+
+A rules check waits at most 5 seconds at checkout. If Trusteed does not answer, the plugin applies a limited set of your store-wide rules locally; see the README for details.
+
+### Disconnect and uninstall
+
+- **Disconnect store** (connection page) expires your API key, marks the store inactive so agents can no longer reach it, and removes the plugin's stored credentials from your site. Catalog data already synced is kept so that reconnecting needs no full sync; to have it erased, follow the [Privacy Policy](https://trusteed.xyz/en/privacy).
+- **Deactivating** does not disconnect the store: disconnect first.
+- **Uninstalling** asks Trusteed to deactivate the store and then removes all the plugin's settings and stored secrets from your database.
+
+---
+
+## 8. Troubleshooting
+
+The plugin writes its diagnostics to **WooCommerce > Status > Logs**, source `trusteed`. Keys, tokens, passwords and email addresses are masked.
 
 ### Problem 1: The connection form shows an error
 
 **Cause and solution, by message:**
 
 - **"Invalid credentials":** the email exists but the password does not match, or the account signs in with Google and has no password. Use the account's password, or create a separate account with a password.
-- **Password rejected for a new account:** it needs at least 10 characters with upper- and lowercase letters, a number and a symbol (the form's placeholder says "Minimum 8 characters", but that is only the request check; a new account gets the stricter rule).
-- **Invalid store URL:** the site must be public and use **HTTPS**; `http://` and `localhost` are refused.
-- **Domain verification required:** the store was already connected with this account. Publish the token you are given at `/.well-known/amcp-verify.txt` on your site and connect again.
+- **Password rejected for a new account:** it needs at least 10 characters with upper- and lowercase letters, a number and a symbol.
+- **Invalid store URL:** the site must be public and use **HTTPS**; local and private addresses are refused.
+- **Domain verification required:** the store was already connected with this account. Make sure `/.well-known/` requests reach WordPress and connect again.
 - **Wrong deployment:** this Trusteed installation does not host WooCommerce stores; the message names the one that does.
 - **Too many attempts:** the form allows 10 attempts per 15 minutes. Wait and try again.
 - **A network error:** verify your server can make outbound HTTPS requests to `api.trusteed.xyz`; some hosts block them.
 
-### Problem 2: Product count is zero after sync
+### Problem 2: Product count is zero after connecting
 
-**Cause:** No published products found, or the sync failed silently.
+**Cause:** The first sync has not run yet, no published products were found, or the sync failed.
 
 **Solution:**
 
 - Confirm you have at least one product with status "Published" (not Draft or Private)
-- Run the [manual sync](#manual-sync) command to push the existing catalog
-- Check **WooCommerce > Status > Logs** for any error messages from the plugin
+- Click **Sync catalog now**, or run the [manual sync](#manual-sync) command
+- Check that your site's scheduled tasks run (**WooCommerce > Status > Scheduled Actions**, and WP-Cron if it is enabled)
+- Check **WooCommerce > Status > Logs** (source `trusteed`) for error messages
 - If using a caching plugin, clear your cache and try again
 
 ### Problem 3: Products are outdated after editing
 
-**Cause:** WooCommerce hooks did not fire, or a caching layer intercepted the update.
+**Cause:** The background task has not run yet, WooCommerce hooks did not fire, or a caching layer intercepted the update.
 
 **Solution:**
 
-- Save the product again, or run the [manual sync](#manual-sync) command
+- Wait a few minutes, then save the product again or click **Sync catalog now**
 - If you use an object caching plugin (Redis, Memcached), flush the cache
 - If you use a staging/production workflow, ensure the plugin is active on the production site
 
 ### Problem 4: Plugin conflicts or white screen
 
-**Cause:** Another plugin or theme is conflicting with AgenticMCPStores.
+**Cause:** Another plugin or theme is conflicting with the plugin.
 
 **Solution:**
 
@@ -231,24 +263,29 @@ The response should list your products with prices and images. Zero results righ
 
 ### Problem 5: Slow initial sync for large catalogs
 
-**Cause:** Stores with thousands of products may take several minutes for the first sync.
+**Cause:** Stores with thousands of products take several minutes for the first sync.
 
 **Solution:**
 
-- The initial sync processes products in batches. Allow up to 5 minutes for stores with 1,000+ products
-- Do not navigate away from the settings page during the initial sync
-- If the sync times out, run the [manual sync](#manual-sync) command again
+- The automatic sync works in pages of 100 products, one page per background task, so it may take several hourly cycles on a large store
+- The **Sync catalog now** button runs in your browser request: for large catalogs, keep the page open or use the [manual sync](#manual-sync) command
+- If the sync times out, run it again
 - For stores with 10,000+ products, consider running the sync during low-traffic hours
+
+### Problem 6: `/llms.txt` or `/.well-known/` addresses do not answer
+
+**Cause:** The plugin only answers these addresses when the store is connected and nothing else on your site (a physical file or another plugin) serves them. For `/.well-known/`, your web server must also pass the request to WordPress.
+
+**Solution:** Remove or rename the conflicting file, or allow the request in your web server configuration.
 
 ---
 
-## 8. Support
+## 9. Support
 
 If you need help or have questions:
 
-- **Documentation:** [trusteed.xyz/docs](https://trusteed.xyz/docs)
 - **Email:** support@trusteed.xyz
-- **Response time:** Within 24 hours on business days
+- **Issues:** [GitHub](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/issues)
 
 When contacting support, please include:
 
@@ -257,7 +294,3 @@ When contacting support, please include:
 - Your PHP version (found in **WooCommerce > Status > Server Environment**)
 - The error message or screenshot of the issue
 - Your store URL
-
----
-
-_Last updated: 2026-08-17_

@@ -1,189 +1,158 @@
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | **Deutsch**
 
-# Trusteed Agentic Commerce für WooCommerce
+# Trusteed für WooCommerce
 
-KI-Agenten sind eine neue Art von Online-Käufern. Mit Trusteed, dem Netzwerk, das Unternehmen und Agenten verbindet, können sie zu Ihren Bedingungen in Ihrem Shop einkaufen.
+KI-Agenten wie ChatGPT oder Claude können inzwischen für Menschen einkaufen. Dieses Plugin lässt Sie entscheiden, was ein Agent in Ihrem Shop tun darf, und führt dort, wo ein Beleg ausgestellt wird, eine signierte Aufzeichnung dessen, was er getan hat.
 
-- Legen Sie Ihre Geschäftsregeln fest: wer kaufen darf, bis zu welchem Betrag, welche Kategorien Sie Agenten nicht anbieten, Preisgrenzen, Lagerbestände, die Sie vor betrügerischen Agenten schützen, und mehr.
-- Erhalten Sie signierte Belege. Jeder Kauf, den ein Agent per MCP über Trusteed tätigt, erzeugt einen kryptografisch signierten, überprüfbaren Beleg, in dem jede spätere Änderung seines Inhalts erkannt wird und der festhält, was der Agent tatsächlich getan hat, eine überprüfbare Aufzeichnung des signierten Kontexts der Operation (sie belegt nicht die Identität des Agenten). Noch keine *qualifizierte* Signatur und kein qualifizierter Zeitstempel, sodass er für sich allein kein fertiger Streitfallnachweis für eine Bank oder ein Gericht ist.
-- Sehen Sie, was Agenten tun: wie viel sie ausgeben, was sie kaufen und wie oft.
-- Sperren Sie Agenten, die gefährlich wirken oder Probleme verursachen.
-- Nehmen Sie Käufe in digitalen Währungen über das X402-Protokoll an.
-- Lassen Sie Agenten und Händler direkt miteinander handeln, Peer-to-Peer.
-- Prüfen Sie, ob Agenten bei Ihnen einkaufen können. Das Agent-Readiness-Dashboard testet live, ob KI-Agenten heute wirklich in Ihrem Shop einkaufen können. Es bietet drei unabhängige Ansichten (was andere sagen, was Sie versprechen im Vergleich zu dem, was Sie tun, was wir beobachtet haben), und nichts wird bewertet, bevor es verifiziert ist.
+Trusteed hält nie Ihr Geld und sieht nie Kartennummern: Zahlungen gehen über Ihre eigenen Zahlungsmethoden auf Ihre eigenen Konten. Das Plugin ist kostenlos.
+
+## Was Sie bekommen
+
+- **Ihre Regeln, geprüft in Ihrem Checkout.** Legen Sie Grenzen für Beträge und Mengen fest, sperren Sie für Agenten Produkte, Kategorien oder digitale Güter, schränken Sie Länder und Zeiten ein und bestimmen Sie, wie weit ein Agent gehen darf. Im Checkout bittet das Plugin Trusteed, Ihre Regeln zu prüfen.
+- **Ihre Freigabe, wenn Sie sie wollen.** Eine Regel kann den Kauf eines Agenten anhalten, bis Sie ihn unter **My sales → To approve** freigeben.
+- **Signierte Belege, wo einer ausgestellt wird.** Ein Vertrauensbeleg wird von Trusteed signiert, und jede spätere Änderung wird erkannt. Ob ein Beleg ausgestellt wird, hängt davon ab, wie der Kauf zustande kam und wie Ihr Shop eingestellt ist. Die ausgestellten Belege stehen unter **My sales → AI Sales**, und jeder lässt sich als ZIP-Datei herunterladen. Ein Beleg ist eine überprüfbare Aufzeichnung dessen, was getan wurde und was Ihre Regeln entschieden haben. Er zeigt nicht, wer der Agent oder der Käufer ist, und er ist weder eine qualifizierte elektronische Signatur noch ein qualifizierter Zeitstempel; für sich allein ist er daher kein fertiger Nachweis für eine Bank oder ein Gericht.
+- **Ein klarer Überblick über die Agentenaktivität.** Sehen Sie, welche Agenten da waren, was sie versucht haben und über welchen Kanal. Markieren Sie einen Agenten als gesperrt, zur Beobachtung oder wieder erlaubt; Ihre Regeln wenden diese Wahl im Checkout an.
+- **Eine Prüfung dessen, was Agenten wirklich sehen.** **Trust → Agent readiness** vergleicht, was Ihr Shop ankündigt, mit dem, was er tatsächlich beantwortet, und sagt, was nicht geprüft werden konnte und warum.
+
+### Wo jeder Teil steht
+
+| Stand | Was |
+|-------|-----|
+| Verfügbar | Katalogerkennung durch Agenten (Suche, Kategorien, Produktdetails) und Katalogsynchronisierung |
+| Mit Begleitung | Regeln im Checkout, Freigabe von Käufen, signierte Belege, WebMCP-Checkout-Werkzeuge für Browser-Agenten |
+| Geplant | Der Modus **Enforce** der Signatureinstellung für Browser-Agenten (siehe unten) |
+| In Erprobung (ohne echtes Geld) | Zahlungen, die ein Agent selbst über Trusteed abwickelt (x402, ACP, PayPal) |
 
 ## Video-Anleitung
 
-Überblick über das Plugin: Installation, Shop verbinden und jedes Panel nutzen. Video auf Englisch (Untertitel verfügbar) oder Spanisch.
-
-[![English (Englisch)](assets/video-preview-en.gif)](https://youtu.be/GygOzOj7U7A)
-
 [English (Englisch)](https://youtu.be/GygOzOj7U7A) · [Español (Spanisch)](https://youtu.be/oEEeFR15Rm4)
-
-## Screenshots
-
-Jedes Panel unten entspricht einem Eintrag im **Trusteed**-Menü innerhalb von WooCommerce.
-
-| Startseite | Trust Center | Meine Verkäufe |
-|------|--------------|----------|
-| ![Home](assets/screenshots/home.png) | ![Trust Center](assets/screenshots/trust-center.png) | ![My Sales](assets/screenshots/my-sales.png) |
-
-| Meine Regeln | Agenten | Merchant Center |
-|----------|--------|-----------------|
-| ![My Rules](assets/screenshots/my-rules.png) | ![Agents](assets/screenshots/agents.png) | ![Merchant Center](assets/screenshots/merchant-center.png) |
-
-| Vertrauensbelege (Meine Verkäufe → KI-Verkäufe) | Agent Readiness |
-|--------------------------------------|------------------|
-| ![Trust Receipts](assets/screenshots/ai-receipts.png) | ![Agent Readiness](assets/screenshots/agent-readiness.png) |
-
-Jeder Kauf, den ein Agent per MCP über Trusteed tätigt, erzeugt einen kryptografisch signierten, überprüfbaren Vertrauensbeleg (Trust Receipt), einen Datensatz, in dem jede spätere Änderung erkannt wird, der unter **Meine Verkäufe → KI-Verkäufe** aufgeführt wird. Mit einem Klick auf eine Zeile sehen Sie die Details: Agenten-ID, aufgerufenes Tool, Input- und Output-Hashes, JWS. Den Beleg können Sie außerdem als ZIP-Datei herunterladen. Der Export ist ein überprüfbarer Nachweis der Agentenintegrität. Er dient als Absicherung, wenn ein Käufer behauptet, die Bestellung nie aufgegeben zu haben, ersetzt aber für sich allein nicht die Nachweise, die eine Bank oder ein Gericht im Streitfall verlangen kann. Andere Kaufwege (ACP REST, WebMCP, Browser-Zahlung) werden separat gemessen. Die gemessene Abdeckung wird unter /status und /api/v1/health (`trust_receipt_coverage`) veröffentlicht.
-
-## Funktionen
-
-Das Plugin verbindet Ihren Produktkatalog über das **Model Context Protocol (MCP)**, einen offenen Standard von Anthropic, mit KI-Einkaufsagenten. Es verarbeitet nie Zahlungen und greift nicht auf sensible Kundendaten zu. Der Checkout findet immer in Ihrem nativen WooCommerce-Checkout statt.
-
-- MCP-Tools für Agenten: `search_products`, `browse_categories`, `get_product_details` und `create_cart`, das den Käufer zum nativen WooCommerce-Checkout weiterleitet.
-- Automatische Katalogsynchronisierung. Produkte werden über WooCommerce-Hooks synchronisiert, wenn Sie sie erstellen, aktualisieren oder löschen, Lagerbestandsänderungen eingeschlossen, und auf der Einstellungsseite können Sie eine vollständige manuelle Synchronisierung starten. Ihren Shop verlassen nur öffentliche Katalogdaten (Titel, Beschreibungen, Preise, Bilder, Kategorien, Lagerbestand), nie personenbezogene Kundendaten, Bestellungen oder Zahlungsinformationen.
-- Verifizierung des Agenten-Tokens: `create_cart` reicht das JWS-Token des Agenten an den Checkout weiter, sodass die Signatur- und Replay-Verifizierung (R002) im normalen Ablauf läuft.
-- Freigabeschranke (HITL): konfigurierbare Human-in-the-Loop-Freigabe für hochwertige Agentenbestellungen.
-- SSRF-Härtung: Die API-Basis-URL, die Ihre Zugangsdaten trägt, muss HTTPS sein und auf einer exakten Host-Allowlist stehen. Cloud-IMDS-Adressen (`169.254.0.0/16`, `100.100.100.200`, `metadata.google.internal`), IPv6-Unique-Local (`fc00::/7`) und Link-Local (`fe80::/10`) werden in jeder Umgebung gesperrt. Loopback und RFC1918 funktionieren nur nach ausdrücklicher Aktivierung von `TRUSTEED_ALLOW_LOCAL_API_BASE`, standardmäßig aus.
-- Fail-Closed-Standardeinstellungen: Es wird nichts versendet, wenn das Enforcement-Secret leer ist, und für eine erneute Verbindung müssen Sie den Besitz der Domain nachweisen. Das schützt vor der Übernahme durch andere Händler.
-
-## Kompatibilität
-
-| Komponente | Unterstützt |
-|-----------|-----------|
-| WordPress | 6.0 – 7.0 |
-| WooCommerce | 8.0 – 11.0 |
-| PHP | 7.4+ (getestet mit 8.0–8.3) |
 
 ## Voraussetzungen
 
-- WordPress 6.0+ mit WooCommerce 8.0+
-- PHP 7.4 oder neuer
-- Ein Trusteed-Konto ([kostenlos registrieren auf trusteed.xyz](https://trusteed.xyz))
+| Komponente | Version |
+|------------|---------|
+| WordPress | 6.0 oder neuer (getestet bis 7.0) |
+| WooCommerce | 8.0 oder neuer (getestet bis 11.0) |
+| PHP | 7.4 oder neuer |
+
+Ihr Shop muss über HTTPS erreichbar sein, und die Permalinks dürfen nicht auf „Einfach“ stehen. Das Plugin erklärt Kompatibilität mit der High-Performance-Order-Storage (HPOS) von WooCommerce und mit den Warenkorb-/Checkout-Blöcken. Sie benötigen ein Trusteed-Konto; falls Sie keines haben, wird es beim Verbinden angelegt.
 
 ## Installation
 
-### Manueller Upload (empfohlen)
+1. Laden Sie die `.zip`-Datei der [neuesten Version](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest) herunter.
+2. In WordPress: **Plugins → Neu hinzufügen → Plugin hochladen**, Datei wählen, **Jetzt installieren**, dann **Aktivieren**.
 
-1. **Laden Sie die installierbare `.zip`** aus dem neuesten GitHub-Release herunter:
-   [**⬇ Neuestes Release: trusteed-agentic-commerce-woocommerce-&lt;Version&gt;.zip**](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases/latest)
-   oder durchsuchen Sie alle Versionen auf der [Releases-Seite](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/releases).
-2. Im WordPress-Admin: **Plugins → Installieren → Plugin hochladen**.
-3. Wählen Sie die heruntergeladene `.zip`-Datei aus und klicken Sie auf **Jetzt installieren**.
-4. Klicken Sie auf **Aktivieren**.
-
-### Aus dem Quellcode (die Zip selbst bauen)
+Um die ZIP-Datei selbst zu erzeugen:
 
 ```bash
 git clone https://github.com/Trusteedxyz/agentic-commerce-woocommerce.git
 cd agentic-commerce-woocommerce
-bash build-zip.sh        # outputs dist/trusteed-agentic-commerce-woocommerce-<version>.zip
+bash build-zip.sh
 ```
 
-## Konfiguration
+## Shop verbinden
 
-1. Melden Sie sich in Ihrem WordPress-**Admin** an.
-2. Gehen Sie zu **WooCommerce → Trusteed** (oder zum Menüpunkt **Trusteed**).
-3. Geben Sie Ihre Trusteed-E-Mail-Adresse und Ihr Passwort ein und klicken Sie auf **Connect my store**. Wenn Sie noch kein Konto haben, wird eines für Sie angelegt. Wenn Sie lieber kein Passwort verwenden, klicken Sie stattdessen auf **Connect with API key** und fügen Ihren API-Schlüssel von [trusteed.xyz/dashboard/settings](https://trusteed.xyz/dashboard/settings) ein. Die Oberfläche des Plugins ist auf Englisch, außer auf einer spanischsprachigen WordPress-Seite.
-4. Das Plugin registriert Ihren Shop und synchronisiert Ihren Katalog. **Test connection** prüft die Verbindung, und **Sync catalog now** startet jederzeit eine vollständige Synchronisierung.
+1. Öffnen Sie das Menü **Trusteed** im WordPress-Admin. Solange der Shop nicht verbunden ist, zeigt das Panel einen Link, **WooCommerce → Trusteed**, zur Verbindungsseite.
+2. Geben Sie Ihre Trusteed-E-Mail und ein Passwort ein und klicken Sie auf **Connect my store**. Haben Sie noch kein Konto, wird eines angelegt. Ein neues Passwort braucht mindestens 10 Zeichen mit Groß- und Kleinbuchstaben, einer Ziffer und einem Sonderzeichen. Ein Konto, das sich mit Google anmeldet, hat kein Passwort und kann dieses Formular nicht nutzen.
+3. Die Seite zeigt **Connected** und den MCP-Endpunkt Ihres Shops. **Test connection** prüft die Verbindung.
+4. Ihr Katalog wird nicht im Moment des Verbindens gesendet. Er wird im Hintergrund nach der nächsten stündlichen Meldung des Plugins gesendet und danach bei jeder Änderung eines Produkts. Um ihn sofort zu senden, klicken Sie auf **Sync catalog now**. Hintergrundaufgaben setzen voraus, dass die geplanten Aufgaben Ihrer Website (Action Scheduler oder WP-Cron) laufen.
 
-Nach der Verbindung kann jeder MCP-kompatible Agent (Claude, ChatGPT oder ein eigener Agent, gebaut mit LangChain, CrewAI, Vercel AI SDK und ähnlichen Tools) Ihre Produkte durchsuchen, Kategorien ansehen, Produktdetails lesen und Warenkörbe anlegen. Wenn der Kunde kaufen möchte, schickt ihn der Agent zu Ihrem nativen WooCommerce-Checkout, und Ihre bestehenden Zahlungs-Gateways (Stripe, PayPal, …) nehmen die Zahlung an.
+Um einen bereits bei Trusteed vorhandenen Shop erneut zu verbinden, nutzen Sie **Connect with API key**; damit lässt sich kein neuer Shop anlegen. Verlangt Trusteed den Nachweis, dass Sie die Domain kontrollieren, veröffentlicht das Plugin während des erneuten Verbindens einige Minuten lang ein temporäres Token unter `/.well-known/amcp-verify.txt`.
 
-Die vollständige Anleitung für Händler finden Sie in [`docs/MERCHANT_INSTALLATION_GUIDE.md`](docs/MERCHANT_INSTALLATION_GUIDE.md).
+Die vollständige Anleitung steht in [`docs/MERCHANT_INSTALLATION_GUIDE.md`](docs/MERCHANT_INSTALLATION_GUIDE.md).
+
+## Was Agenten in Ihrem Shop tun können
+
+- Ihre Produkte suchen, Ihre Kategorien durchsuchen und Produktdetails lesen, einschließlich der Varianten variabler Produkte. Diese Werkzeuge stellt Trusteed anhand des Katalogs bereit, den das Plugin synchron hält.
+- Einen Warenkorb zusammenstellen und den Käufer in Ihren normalen WooCommerce-Checkout leiten, wo Ihre eigenen Zahlungsmethoden die Zahlung einziehen.
+- Eine kurze Anleitung auf Ihrer eigenen Website lesen, `/llms.txt`, die erklärt, wie man bei Ihnen kauft. Das Plugin liefert sie nur, wenn der Shop verbunden ist und unter dieser Adresse nichts anderes antwortet. Es spiegelt außerdem die Erkennungsdokumente, die Trusteed für Ihren Shop erzeugt (`/.well-known/ucp`, `/.well-known/ucp-capabilities.json`, `/.well-known/agent-card.json`), auf Ihrer eigenen Domain, mit 5 Minuten Cache. Ihr Webserver muss Anfragen an `/.well-known/` an WordPress weiterreichen.
+
+Wenn Bestellungen, die ein Agent abschließt, direkt in Ihrem Shop angelegt werden sollen, siehe **Agent orders** unten. Das ist aus, solange Sie es nicht einschalten.
+
+## Ihr Panel
+
+Alles liegt im Menü **Trusteed** im WordPress-Admin:
+
+| Menü | Was Sie dort tun |
+|------|------------------|
+| **Home** | Schutzstatus, Vertrauen und Agentenaktivität auf einen Blick |
+| **My sales** | Ihre Bestellungen, **AI Sales** (Käufe von Agenten mit ihrem Beleg, sofern einer ausgestellt wurde), **To approve** und der **Operation record** eines Kaufs, Schritt für Schritt |
+| **Agents** | Welche Agenten kamen; einen sperren, zur Beobachtung markieren oder wieder kaufen lassen |
+| **My rules** | Regeln ein- oder ausschalten und wählen, wie weit Agenten gehen dürfen: **Quote without charging**, **Purchase with approval** oder **Delegated purchase**. Jede Stufe zeigt im Panel ihren eigenen Stand |
+| **Payment methods** | Die Zahlungsmethoden wählen, die Sie von Agenten akzeptieren, einschließlich des Stripe- oder PayPal-Kontos, das Sie schon in WooCommerce nutzen. Noch nicht verfügbare sind mit „Coming soon“ markiert |
+| **Trust** | Übersicht, **Agent readiness** sowie Sicherheit und Audit |
+| **Settings** | General, Checkout, Certification and WebMCP und der Reiter **Agencies with access**, der nur erscheint, wenn Trusteed ihn für Ihren Shop anbietet: sehen, welche Agenturen die Daten Ihres Shops einsehen können, und ihnen den Zugriff jederzeit entziehen |
+
+<!-- Screenshots aus einem Demo-Shop für das Menü mit 7 Einträgen neu erstellen: Home, My sales (To approve), Agents, My rules (Vertrauensstufe), Payment methods, Trust (Agent readiness), Settings. -->
+
+### Agent readiness
+
+**Trust → Agent readiness** („Can AI agents buy here?“) zeigt drei getrennte Ansichten und fasst sie nie zu einer Note zusammen: **What others say** (unabhängige Werkzeuge, so zitiert, wie sie veröffentlichen), **What you promise vs. what you do** und **What we've seen** (Agenten, die da waren, und was sie versucht haben). Was nicht geprüft werden konnte, erscheint als nicht geprüft, mit Begründung.
+
+## Optionale Einstellungen
+
+Öffnen Sie **WooCommerce → Trusteed** (die Verbindungsseite; **Settings → General** im Panel verlinkt darauf) und suchen Sie **Checkout protection**:
+
+| Einstellung | Standard | Was sie bewirkt |
+|-------------|----------|-----------------|
+| If Trusteed does not answer | **Block (recommended)** | Ein KI-Agent, der nicht geprüft werden kann, kommt nicht durch. Käufer werden deswegen nicht blockiert. **Allow and record**: Der Checkout geht in der Regel durch, und die ausgefallene Prüfung wird festgehalten; ein Agent, dessen Identität sich nicht verifizieren lässt, wird weiterhin gestoppt. Gedacht für eine kurze Testphase. Die Änderung gilt nach Deaktivieren und erneutem Aktivieren des Plugins. |
+| Browser agents with a signature | **Observe** | Prüft die Signatur eines KI-Agenten, der Ihre Website durchsucht, und hält das Ergebnis fest, ohne etwas zu ändern. **Enforce** ist in der Einstellung sichtbar, wirkt aber erst, wenn Trusteed die vollständige Signaturprüfung aktiviert (Geplant). **Off** prüft keine Signaturen. |
+| WebMCP checkout tools | **Off** | Fügt Ihrer Checkout-Seite Werkzeuge für KI-Agenten hinzu, die Ihre Website durchsuchen. Sie geben nie die Bestellung auf und ziehen nie Geld ein: Der Käufer bestätigt. |
+| Agent orders | **Off** | Erlaubt Trusteed, Versandtarife anzufragen und in Ihrem Shop Bestellungen für KI-Agenten anzulegen, über drei geschützte Verbindungen (`/quote`, `/orders`, `/orders/{id}/paid`). Eine Zahlung wird erst als bezahlt markiert, wenn Ihr eigenes Stripe- oder PayPal-Konto sie bestätigt; andernfalls wird die Bestellung auf **On hold** gesetzt, damit Sie sie prüfen. Zahlungen, die der Agent selbst abwickelt, sind in Erprobung (ohne echtes Geld). |
+
+Auf derselben Seite: **Returns and withdrawal page**. Wählen Sie die veröffentlichte Seite, auf der Ihr Shop Rückgabe und Widerrufsrecht erklärt. Wählen Sie keine, nutzt das Plugin die WooCommerce-Seite „Erstattung und Rückgabe“ (WooCommerce → Einstellungen → Erweitert), sofern sie veröffentlicht ist.
+
+Kauft ein KI-Assistent über Trusteed, erhält die Bestellung eine private Notiz, nur für Sie und Ihr Team sichtbar, mit dem Zeitpunkt, an dem die Freigabe erfasst wurde. Die Notiz enthält keine personenbezogenen Daten.
+
+## Wenn Trusteed nicht erreichbar ist
+
+Jede Prüfung im Checkout wartet höchstens 5 Sekunden. Antwortet Trusteed nicht, wendet das Plugin lokal eine begrenzte Auswahl Ihrer shopweiten Regeln an (zum Beispiel einen maximalen Bestellbetrag oder gesperrte Länder), anhand einer signierten Kopie Ihrer Regeln, die in den letzten Minuten heruntergeladen wurde, sofern eine vorliegt. Was dann mit dem Checkout eines Agenten geschieht, hängt von **If Trusteed does not answer** ab. Ein Ausfall hält für sich allein den Checkout eines Käufers nicht auf; das kann nur eine shopweite Regel, die Sie für alle festgelegt haben und die das Plugin lokal anwenden kann.
+
+## Was Ihren Shop verlässt
+
+Alle Anfragen nutzen HTTPS und gehen an die Trusteed-API (`api.trusteed.xyz`, sofern Ihre Installation nicht anders konfiguriert ist), mit Ausnahme der unten beschriebenen Zahlungsprüfungen. Die vollständige Liste, Anfrage für Anfrage, mit dem, was jede enthält und wann sie erfolgt, steht unter **External services** in [`readme.txt`](readme.txt). Kurz:
+
+- **Katalog**: je veröffentlichtem Produkt Id, Name, SKU, Preis und Angebotspreis, Währung, Lagerstatus und -menge, Link, Beschreibung und Kurzbeschreibung (ohne Tags), Kategorien, Bilder (URL und Alt-Text), Schlagwörter, Typ und bei variablen Produkten ihre Varianten. Keine Kundendaten und nicht der Bestellverlauf.
+- **Bei jedem Checkout, auch dem gewöhnlicher Kunden ganz ohne KI-Agent**: die Daten, die zur Prüfung Ihrer Regeln nötig sind: Warenkorbsumme, Währung, Artikelanzahl, Gutscheincodes, Produkt-Id, Menge und Einzelpreis jeder Zeile, Produktkategorien, Rechnungs- und Lieferland, Id der Zahlungsmethode und Signale wie „digitales Gut“ oder „Geschenkkarte“. Nicht Name, E-Mail, Telefonnummer oder Postanschrift des Kunden.
+- **Wenn eine Bestellung auf Abgeschlossen gesetzt wird**, bei allen Bestellungen und nicht nur bei denen von Agenten: Bestell-Id und -nummer, Währung, Summe, Erstellungs- und Abschlussdatum und bei Agentenbestellungen die Trusteed-Referenz. Keine Kundendaten.
+- **Wenn eine Agentenbestellung aufgegeben, erstattet oder storniert wird oder ihre Prüfungen nicht laufen konnten**: die Kennung des Agenten, die Bestell-Id und bei einer neuen Bestellung deren Summe und Währung.
+- **Stündlich**: eine Meldung mit Ihren Einstellungen zur Steueranzeige sowie Adresse, Titel und letztem Änderungsdatum Ihrer veröffentlichten Seiten für AGB, Datenschutz und Rückgabe. Ist die letzte vollständige Katalogsynchronisierung älter als etwa 4,5 Stunden, wird eine vollständige eingereiht.
+- **Einmal täglich und bei Änderung der Einstellungen**: ein signierter Bericht mit der Plugin-Version, den Warenkorbsignalen, die es liefert, und ob „Agent orders“ aktiv ist.
+- **Wenn Sie unter Payment methods die Stripe- oder PayPal-Option einschalten**: Ihr Stripe-Schlüssel (ein eingeschränkter Schlüssel wird empfohlen) oder Ihre PayPal-Zugangsdaten, von Ihrem Server an Trusteed gesendet, wenn Sie die Option einschalten, und erneut, wenn sich diese Zugangsdaten ändern. Standardmäßig aus.
+- **Wenn Sie Agent orders nutzen**: Ihr Shop fragt direkt bei Stripe oder PayPal, mit Ihren eigenen Zugangsdaten, ob die Zahlung eingegangen ist.
+
+Trennen oder Deinstallieren benachrichtigt Trusteed außerdem, Ihren Shop zu deaktivieren.
+
+## Trennen und deinstallieren
+
+- **Disconnect store** (Verbindungsseite) beendet die Verbindung: Ihr API-Schlüssel läuft ab, der Shop wird als inaktiv markiert, sodass Agenten ihn nicht mehr erreichen, und das Plugin entfernt seine gespeicherten Zugangsdaten. Bereits synchronisierte Katalogdaten bleiben erhalten, damit ein erneutes Verbinden keine vollständige Synchronisierung braucht; zum Löschen siehe unsere [Datenschutzerklärung](https://trusteed.xyz/en/privacy).
+- **Deaktivieren** stoppt das Plugin, trennt den Shop aber nicht. Trennen Sie zuerst.
+- **Deinstallieren** bittet Trusteed, den Shop zu deaktivieren (ist es nicht erreichbar, läuft die Deinstallation weiter), und entfernt dann alle Einstellungen und gespeicherten Geheimnisse des Plugins aus Ihrer Datenbank.
+
+## Fehlerbehebung
+
+Das Plugin schreibt seine Diagnosen nach **WooCommerce → Status → Protokolle**, Quelle `trusteed`. Schlüssel, Tokens, Autorisierungs-Header, Passwörter und E-Mail-Adressen werden maskiert, und Debug-Zeilen werden nur bei aktivem `WP_DEBUG` geschrieben. Kommt der Katalog nicht an, prüfen Sie, ob die geplanten Aufgaben Ihrer Website laufen, oder klicken Sie auf **Sync catalog now**.
 
 ## FAQ
 
-**Welche Daten werden übermittelt?** Nur Ihr öffentlicher Produktkatalog: Titel, Preise, Beschreibungen, Bilder, Kategorien und Lagerstatus. Keine personenbezogenen Kundendaten, Zahlungsdaten oder Bestellhistorie. Die gesamte Kommunikation läuft über HTTPS.
+**Nimmt Trusteed Zahlungen entgegen?** Nein. Ihre Zahlungsmethoden ziehen die Zahlung ein, auf Ihre eigenen Konten. Trusteed sieht nie Kartennummern.
 
-**Welche Agenten werden unterstützt?** Jeder MCP-kompatible Agent: Claude (Anthropic), ChatGPT (OpenAI) sowie eigene Agenten, gebaut mit LangChain, CrewAI, Vercel AI SDK oder jedem anderen Framework, das das Model Context Protocol unterstützt.
+**Welche Agenten funktionieren?** Agenten, die das Model Context Protocol (MCP) unterstützen, zum Beispiel Claude oder ChatGPT, oder solche, die mit LangChain, CrewAI oder dem Vercel AI SDK gebaut wurden.
 
-**Verlangsamt es meinen Shop?** Es fügt im Checkout eine Anfrage hinzu. Außerdem kommuniziert das Plugin mit Trusteed, wenn sich Ihr Katalog ändert und wenn ein Agent in Ihrem Shop handelt. Wenn ein Kunde eine Bestellung aufgibt, ob Agent oder Mensch, bittet das Plugin Trusteed, Ihre Regeln auszuwerten. Diese Anfrage läuft nach 5 Sekunden ab. Ist Trusteed nicht erreichbar, wendet das Plugin Ihre Regeln aus dem zuletzt geladenen signierten Snapshot an. Ist auch das nicht möglich, richtet sich das Ergebnis nach der Option `trusteed_failure_mode`: `enforce` (der Standard) blockiert die Bestellung, `observe` lässt sie zu.
+**Verlangsamt es meinen Shop?** Die Seiten Ihres Shops warten nicht auf Trusteed. Im Checkout bittet das Plugin Trusteed, Ihre Regeln zu prüfen, und wartet höchstens 5 Sekunden. Katalogänderungen werden im Hintergrund gesendet, und es gibt eine Meldung pro Stunde.
 
-## Das Dashboard zur Agenten-Bereitschaft
-
-**Finden mich Agenten?** ist eine Seite in Ihrem Verwaltungsbereich, die eine
-einzige Frage beantwortet: Wenn ein KI-Einkaufsagent Ihren Shop besucht, bekommt
-er das, was Sie glauben, dass er bekommt?
-
-Es wird nie eine einzelne Note angezeigt. Drei Spalten, die nicht gemittelt
-werden, weil sie unterschiedliche Fragen beantworten und sich zu Recht
-widersprechen können:
-
-| Spalte | Was sie bedeutet |
-| --- | --- |
-| **Was ein Dritter sagt** | Das Urteil eines externen Scanners, wörtlich zitiert. Nie in eine eigene Skala übersetzt: Sobald man die Note eines anderen umrechnet, korrigiert man seine eigene Prüfung |
-| **Stimmt überein, was Sie sagen, mit dem, was Sie tun?** | 16 Prüfungen, die das, was Ihr Shop **ankündigt**, mit dem vergleichen, was er **tatsächlich antwortet**. Genau das kann kein externer Scanner leisten: Es braucht Ihre Zugangsdaten |
-| **Was wir gesehen haben** | Echter Agentenverkehr im gewählten Zeitraum: welche Agenten kamen, welche Werkzeuge sie nutzten, wie weit sie kamen und woran sie scheiterten |
-
-Eine Prüfung, die nicht durchgeführt werden konnte, wird als **nicht geprüft**
-ausgewiesen, mit Begründung. Sie wird nie stillschweigend verworfen und nie als
-bestanden gewertet. «Wir konnten nicht nachsehen» und «wir haben nachgesehen und
-es war in Ordnung» sind verschiedene Antworten, und die Seite sagt, welche gilt.
-
-### Was jede Prüfung betrachtet
-
-| Prüfung | Was sie erkennt |
-| --- | --- |
-| C1 | Sie kündigen Werkzeuge an, die Ihr Shop nicht bereitstellt |
-| C2 | Sie kündigen ein Checkout-Protokoll an, dessen Endpunkt nicht antwortet |
-| C3 | Der Katalogpreis ist nicht der berechnete Preis |
-| C4 | Als verfügbar angekündigt, obwohl nicht verfügbar |
-| C5 | Ihre Rückgaberichtlinie sagt je nach Quelle etwas anderes |
-| C6 | Sie kündigen etwas als verfügbar an, das abgeschaltet ist |
-| C7 | Aktivierte Regeln, die mangels Daten nicht greifen können |
-| C8 | Ihre Regeln beobachten, blockieren aber nicht |
-| C9 | Die angekündigte Authentifizierungsmethode funktioniert nicht |
-| C10 | Ein Agent kann jeden Betrag ohne Ihre Bestätigung kaufen |
-| C11 | Die Verkaufsstelle verwendet abgelaufene Regeln |
-| C12 | Vorgänge ohne signierten Beleg |
-| C13 | Angekündigte Adressen, die nicht funktionieren |
-| C14 | Agenten sehen veraltete Daten Ihres Shops |
-| C15 | Identitätsnachweise kurz vor Ablauf |
-| C16 | Die zugesagte Lieferzeit ist nicht die eingehaltene |
-
-Einige Prüfungen brauchen mehr als Ihre Einstellungen, und die Seite sagt es,
-statt eine Lücke zu lassen:
-
-- **Erfordert einen verbundenen Shop** (C3, C4, C5, C14): Sie vergleichen mit
-  Ihrem echten Katalog, und ohne Zugangsdaten gibt es nichts zu vergleichen.
-- **Erfordert ausgelieferte Bestellungen** (C16): Vergleicht Zusage und
-  tatsächliche Einhaltung, was ohne Historie nicht möglich ist.
-- **Diesmal gab es nichts zu vergleichen**: C12 etwa hat nichts zu prüfen, bevor
-  ein Agent tatsächlich einen Kauf abgeschlossen hat. Das ist kein Durchfallen.
-
-Die Prüfungen laufen einmal täglich, und die Seite zeigt das Ergebnis **mit
-seinem Datum**, damit ein Urteil von gestern auch wie eines von gestern aussieht.
-Ein gespeichertes «alles in Ordnung», das als aktuell dargestellt wird, wäre
-genau die Selbsttäuschung, die diese Seite aufdecken soll.
-
-## Änderungsprotokoll
-
-### 2.5.18
-
-- Hinzugefügt: neuer Tab „Agenturen mit Zugriff“ in den Einstellungen des Panels: Sie sehen, welche Agenturen die Daten Ihres Shops einsehen können, wann jede zuletzt zugegriffen hat und deren Zugriffsprotokoll. Einen ausstehenden Zugriff können Sie bestätigen oder jederzeit entziehen.
-- Hinzugefügt: „Verkäufe nach Agent“: die Verkäufe, die Agenten in den letzten 30 Tagen getätigt haben, nach Agent und Kanal. Erscheint, sobald Trusteed die Daten hat.
-- Hinzugefügt: eine Auswahl der Vertrauensstufe Ihrer Regeln für Agenten sowie die Möglichkeit, einen bestimmten Agenten zu sperren oder zuzulassen.
-- Geändert: Beträge der Regeln werden in der Shop-Währung statt in Cent angezeigt; der Pflichtfeld-Hinweis erscheint nur, wenn das Feld fehlt.
-- Geändert: Lässt sich eine Zahl nicht messen, zeigt das Panel „nicht gemessen“ statt 0.
-- Geändert: verständlichere Texte zu Agenten-Aktionen in den Belegen und in den Bildschirmen für Vertrauensstufen und Agenten.
-- Keine Änderungen an Datenbank oder Einstellungen: Nach dem Update ist nichts auszuführen.
-
-### 2.5.17
-
-- Geändert: Die Regel „Keine digitalen Güter für Agenten“ (R048) kann jetzt greifen. Das Plugin meldet Trusteed, welche Warenkorbartikel virtuell oder herunterladbar (oder Geschenkkarten) sind – ein Signal, das es zuvor nie gesendet hat. So blockiert die Regel, die Sie unter „Meine Regeln“ wählen, Agentenkäufe dieser Produkte.
-
-### 2.5.16
-
-- Geändert: Markenbereinigung. Der Admin-Hinweis, die Composer-Metadaten und der User-Agent-Header verwenden jetzt den Namen Trusteed. Diese Version enthält auch die Änderungen von 2.5.12 bis 2.5.15, die nicht als eigene Versionen veröffentlicht wurden.
-
-Vollständiger Verlauf aller Versionen (auf Englisch): [CHANGELOG.md](CHANGELOG.md).
+**Verlassen Kundendaten meinen Shop?** Das Plugin sendet keine Namen, E-Mail-Adressen, Telefonnummern oder Postanschriften von Kunden. Es sendet aber Rechnungs- und Lieferland sowie den Warenkorb im Checkout und die Summen abgeschlossener Bestellungen: siehe „Was Ihren Shop verlässt“.
 
 ## Support
 
-- Support-E-Mail: support@trusteed.xyz
-- GitHub-Issues: [github.com/Trusteedxyz/agentic-commerce-woocommerce/issues](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/issues)
+- E-Mail: support@trusteed.xyz
+- Issues: [GitHub](https://github.com/Trusteedxyz/agentic-commerce-woocommerce/issues)
+- Sicherheitsmeldungen: siehe [SECURITY.md](SECURITY.md)
+- Sicherheitsdanksagungen: siehe [SECURITY.md](SECURITY.md)
+
+## Änderungsprotokoll
+
+Alle Versionen: [CHANGELOG.md](CHANGELOG.md).
 
 ## Lizenz
 

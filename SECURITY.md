@@ -12,7 +12,7 @@ A useful report includes:
 - steps or a proof of concept that reproduce it.
 
 If you would like to be credited, tell us how you want your name to appear. Reporters who ask for it are
-acknowledged in the README (see "Security Acknowledgements").
+acknowledged below.
 
 ## Scope
 
@@ -26,3 +26,7 @@ Please do not run tests against stores you do not own or administer.
 
 Fixes are made on `main` and shipped in the next release. We do not maintain older release lines, so please update to
 the latest release before reporting.
+
+## Acknowledgements
+
+We thank MD Rabbi Hossain ([LinkedIn](https://www.linkedin.com/in/csrrabbi/) · [X](https://x.com/csrrabbi)) for a responsible disclosure report about our identity provider, auth.trusteed.xyz. The issue was in the Trusteed platform, not in this plugin, and has been addressed.
