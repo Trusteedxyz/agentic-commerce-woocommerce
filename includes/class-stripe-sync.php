@@ -29,11 +29,11 @@ class Trusteed_Stripe_Sync {
 	private const CONNECT_PATH = '/v1/embed/merchant/payment-methods/stripe/connect';
 
 	/**
-	 * Mismo patrón que el conector de la plataforma. Acepta la clave restringida
-	 * `rk_` (recomendada: sólo «PaymentIntents: Write», el resto en «None») además
-	 * de la secreta completa `sk_`; el modo sigue saliendo del prefijo test/live.
+	 * Sólo la clave restringida `rk_` (recomendada: «PaymentIntents: Write», el resto
+	 * en «None»). La secreta completa `sk_` NO se acepta ni se envía nunca; el modo
+	 * sale del prefijo test/live.
 	 */
-	private const KEY_PATTERN = '/^(?:sk|rk)_(test|live)_[A-Za-z0-9]{24,200}$/';
+	private const KEY_PATTERN = '/^rk_(test|live)_[A-Za-z0-9]{24,200}$/';
 
 	/** El Bearer del comerciante sólo puede viajar a hosts de Trusteed. */
 	private const ALLOWED_API_HOSTS = array(
@@ -82,20 +82,27 @@ class Trusteed_Stripe_Sync {
 	}
 
 	/**
-	 * Estado para el panel. Nunca incluye la clave.
+	 * Estado para el panel. Nunca incluye la clave. Si la configurada es una `sk_`
+	 * añade `rejected_reason = secret_key_not_allowed` (y `available` es false).
 	 *
 	 * @param array<string,mixed> $settings Contenido de `woocommerce_stripe_settings`.
 	 * @param bool                $enabled  Si el comerciante activó la sincronización.
-	 * @return array{available:bool,enabled:bool,mode:?string,last4:?string}
+	 * @return array{available:bool,enabled:bool,mode:?string,last4:?string,rejected_reason?:string}
 	 */
 	public static function describe( array $settings, bool $enabled ): array {
-		$c = self::read_credentials( $settings );
-		return array(
+		$c    = self::read_credentials( $settings );
+		$out  = array(
 			'available' => null !== $c,
 			'enabled'   => $enabled,
 			'mode'      => $c['mode'] ?? null,
 			'last4'     => null !== $c ? substr( $c['secret_key'], -4 ) : null,
 		);
+		$test = 'yes' === ( $settings['testmode'] ?? 'no' );
+		$key  = $settings[ $test ? 'test_secret_key' : 'secret_key' ] ?? '';
+		if ( null === $c && is_string( $key ) && 0 === strpos( $key, 'sk_' ) ) {
+			$out['rejected_reason'] = 'secret_key_not_allowed';
+		}
+		return $out;
 	}
 
 	/**

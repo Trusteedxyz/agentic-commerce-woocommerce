@@ -4,6 +4,7 @@
  *
  * GET  trusteed/v1/stripe-sync  → estado (sin clave).
  * POST trusteed/v1/stripe-sync  → activa la sincronización y la ejecuta.
+ * DELETE trusteed/v1/stripe-sync → la desactiva (no re-entrega más la clave).
  *
  * Mismo control de acceso que el token broker: `manage_woocommerce` + nonce.
  * Además, mientras la sincronización esté activa, un cambio en la configuración
@@ -66,6 +67,11 @@ class Trusteed_Stripe_Sync_Routes {
 					'callback'            => array( $this, 'handle_sync' ),
 					'permission_callback' => array( $this->broker, 'check_permission' ),
 				),
+				array(
+					'methods'             => \WP_REST_Server::DELETABLE,
+					'callback'            => array( $this, 'handle_disable' ),
+					'permission_callback' => array( $this->broker, 'check_permission' ),
+				),
 			)
 		);
 	}
@@ -116,6 +122,18 @@ class Trusteed_Stripe_Sync_Routes {
 			update_option( Trusteed_Stripe_Sync::OPTION_ENABLED, true, false );
 		}
 		return new \WP_REST_Response( $result, $result['ok'] ? 200 : 422 );
+	}
+
+	/**
+	 * Desactiva el opt-in: deja de re-entregar la clave. Como en PayPal, NO llama a
+	 * la plataforma; para retirar la clave ya entregada hay que revocarla en Stripe.
+	 *
+	 * @param \WP_REST_Request $request Petición.
+	 * @return \WP_REST_Response
+	 */
+	public function handle_disable( \WP_REST_Request $request ) {
+		delete_option( Trusteed_Stripe_Sync::OPTION_ENABLED );
+		return new \WP_REST_Response( array( 'enabled' => false ), 200 );
 	}
 
 	/**

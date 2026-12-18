@@ -25,8 +25,11 @@ final class StripeSyncTest extends TestCase
     }
 
     // Claves ficticias, construidas por partes para no dejar un literal con forma de clave real.
-    private const TEST_KEY = 'sk_' . 'test_' . 'AAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-    private const LIVE_KEY = 'sk_' . 'live_' . 'BBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+    // B4 (wp.org): sólo se acepta la clave restringida rk_; las fixtures de éxito son rk_.
+    private const TEST_KEY = 'rk_' . 'test_' . 'AAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    private const LIVE_KEY = 'rk_' . 'live_' . 'BBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+    private const SK_TEST  = 'sk_' . 'test_' . 'CCCCCCCCCCCCCCCCCCCCCCCCCCCC';
+    private const SK_LIVE  = 'sk_' . 'live_' . 'DDDDDDDDDDDDDDDDDDDDDDDDDDDD';
 
     public function test_testmode_usa_la_clave_de_test(): void
     {
@@ -184,5 +187,46 @@ final class StripeSyncTest extends TestCase
         $r = $sync->sync(['testmode' => 'yes', 'test_secret_key' => self::TEST_KEY]);
         $this->assertSame('platform_rejected', $r['code']);
         $this->assertSame('http_302', $r['reason']);
+    }
+
+    public function test_b4_la_clave_secreta_sk_ya_no_se_acepta(): void
+    {
+        $this->assertNull(Trusteed_Stripe_Sync::read_credentials(['testmode' => 'yes', 'test_secret_key' => self::SK_TEST]));
+        $this->assertNull(Trusteed_Stripe_Sync::read_credentials(['testmode' => 'no', 'secret_key' => self::SK_LIVE]));
+    }
+
+    public function test_b4_describe_con_sk_marca_el_motivo_y_no_expone_la_clave(): void
+    {
+        foreach ([['testmode' => 'yes', 'test_secret_key' => self::SK_TEST], ['testmode' => 'no', 'secret_key' => self::SK_LIVE]] as $settings) {
+            $d = Trusteed_Stripe_Sync::describe($settings, true);
+            $this->assertFalse($d['available']);
+            $this->assertSame('secret_key_not_allowed', $d['rejected_reason']);
+            $this->assertNull($d['last4']);
+            $this->assertStringNotContainsString(self::SK_TEST, (string) json_encode($d));
+            $this->assertStringNotContainsString(self::SK_LIVE, (string) json_encode($d));
+        }
+    }
+
+    public function test_b4_describe_con_rk_o_sin_clave_no_trae_rejected_reason(): void
+    {
+        $this->assertArrayNotHasKey('rejected_reason', Trusteed_Stripe_Sync::describe(['testmode' => 'yes', 'test_secret_key' => self::TEST_KEY], false));
+        $this->assertArrayNotHasKey('rejected_reason', Trusteed_Stripe_Sync::describe([], false));
+    }
+
+    public function test_b4_sync_nunca_envia_una_clave_sk_(): void
+    {
+        $calls = 0;
+        $sync = new Trusteed_Stripe_Sync(
+            static fn() => 'tok',
+            'https://api.trusteed.xyz',
+            static function () use (&$calls): array {
+                $calls++;
+                return ['status' => 200, 'body' => '{}'];
+            }
+        );
+        $r = $sync->sync(['testmode' => 'no', 'secret_key' => self::SK_LIVE]);
+        $this->assertFalse($r['ok']);
+        $this->assertSame('no_stripe_key', $r['code']);
+        $this->assertSame(0, $calls);
     }
 }
