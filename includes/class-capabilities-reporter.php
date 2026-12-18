@@ -13,8 +13,15 @@
  * fichero y falla si la declaración y las escrituras divergen.
  *
  * CUÁNDO SE ENVÍA. En `init` si cambió (versión + huella de la lista), al
- * guardar credenciales/ajustes (evento diferido), y una vez al día (cron).
- * Nunca por checkout. Un fallo de red se registra y NO rompe el admin.
+ * guardar credenciales/ajustes (evento diferido), una vez al día (cron) y, sin
+ * esperar, al guardar los ajustes del puente WebMCP si cambia
+ * `networkToolsEnabled` (ver {@see self::on_bridge_options_updated()}). Nunca
+ * por checkout. Un fallo de red se registra y NO rompe el admin.
+ *
+ * `networkToolsEnabled` y `sentAt` van DENTRO del cuerpo firmado: el servidor
+ * exige `sentAt` (UTC con zona, ±10 min) cuando llega el booleano. Si el reloj
+ * del servidor de la tienda se desvía más de 10 minutos, el servidor acepta el
+ * reporte pero ignora ese estado.
  *
  * FIRMA. HMAC-SHA256 hex sobre el JSON canónico del cuerpo sin `signature`,
  * con el secreto de la instalación (mismo esquema que la ruta del servidor).
@@ -42,6 +49,9 @@ class Trusteed_Capabilities_Reporter {
 
 	/** Espera tras un reporte fallido antes de reintentarlo desde `init`. */
 	public const TRANSIENT_BACKOFF = 'trusteed_capabilities_report_backoff';
+
+	/** Opción del plugin del puente WebMCP (la define él; aquí es nombre propio, no depende de su constante). */
+	public const BRIDGE_OPTION = 'agenticmcp_webmcp_bridge_options';
 
 	/** Una hora. Literal y no `HOUR_IN_SECONDS` para no depender del bootstrap. */
 	private const BACKOFF_SECONDS = 3600;
@@ -124,14 +134,42 @@ class Trusteed_Capabilities_Reporter {
 	}
 
 	/**
+	 * ¿Está cargado el plugin del puente WebMCP? Si no está activo no define ni
+	 * su constante ni su función; con el plugin desactivado la opción puede seguir
+	 * en la base de datos, y eso NO cuenta como encendido.
+	 */
+	private static function bridge_active(): bool {
+		return defined( 'AGENTICMCP_WEBMCP_BRIDGE_OPT' ) || function_exists( 'agenticmcp_webmcp_bridge_get_options' );
+	}
+
+	/**
+	 * ¿Activa las herramientas de red este valor de la opción del puente? Sólo la
+	 * cadena exacta '1' dentro de un array; cualquier otra cosa es apagado.
+	 *
+	 * @param mixed $options Valor de la opción.
+	 */
+	private static function network_tools_in( $options ): bool {
+		return self::bridge_active() && is_array( $options ) && ( $options['network_tools'] ?? '' ) === '1';
+	}
+
+	/**
+	 * Opción A — ¿expone el comercio las herramientas de red del puente? Ajuste
+	 * activado Y plugin del puente activo.
+	 */
+	public static function network_tools_enabled(): bool {
+		return self::network_tools_in( get_option( self::BRIDGE_OPTION, array() ) );
+	}
+
+	/**
 	 * Huella estable de lo que se reportaría: cambia con la versión, la lista
-	 * de señales o el interruptor de pedidos de agente.
+	 * de señales, el interruptor de pedidos de agente o el de herramientas de red.
 	 */
 	public static function fingerprint( string $version ): string {
 		$signals = self::server_signals();
 		sort( $signals, SORT_STRING );
 		$flag = self::agent_orders_enabled() ? '1' : '0';
-		return hash( 'sha256', $version . '|' . implode( ',', $signals ) . '|orders:' . $flag );
+		$net  = self::network_tools_enabled() ? '1' : '0';
+		return hash( 'sha256', $version . '|' . implode( ',', $signals ) . '|orders:' . $flag . '|net:' . $net );
 	}
 
 	/**
@@ -146,6 +184,48 @@ class Trusteed_Capabilities_Reporter {
 		foreach ( array( 'trusteed_enforcement_hmac_secret', 'trusteed_enforcement_installation_id', 'trusteed_api_base_url', 'trusteed_agent_orders_enabled' ) as $opt ) {
 			add_action( 'update_option_' . $opt, array( self::class, 'schedule_deferred' ) );
 			add_action( 'add_option_' . $opt, array( self::class, 'schedule_deferred' ) );
+		}
+		// Al guardar los ajustes del puente: envío inmediato si cambia networkToolsEnabled.
+		add_action( 'update_option_' . self::BRIDGE_OPTION, array( self::class, 'on_bridge_options_updated' ), 10, 3 );
+		add_action( 'add_option_' . self::BRIDGE_OPTION, array( self::class, 'on_bridge_options_added' ), 10, 2 );
+	}
+
+	/**
+	 * `update_option_{option}( $old, $new, $option )`.
+	 *
+	 * @param mixed $old Valor anterior.
+	 * @param mixed $new Valor nuevo.
+	 */
+	public static function on_bridge_options_updated( $old = null, $new = null ): void {
+		self::report_if_network_tools_changed( self::network_tools_in( $old ), self::network_tools_in( $new ) );
+	}
+
+	/**
+	 * `add_option_{option}( $option, $value )`: la opción nace; antes no había nada.
+	 *
+	 * @param string $option Nombre de la opción.
+	 * @param mixed  $value  Valor guardado.
+	 */
+	public static function on_bridge_options_added( $option = '', $value = null ): void {
+		self::report_if_network_tools_changed( false, self::network_tools_in( $value ) );
+	}
+
+	/**
+	 * Envío inmediato (no diferido) si cambió el estado efectivo. Pase lo que pase
+	 * aquí dentro, el guardado de ajustes del comerciante NO se rompe. Si el envío
+	 * falla, se arma la espera de 1 h de `maybe_report()`: la huella ya difiere de
+	 * la última aceptada, así que `init` reintenta al vencer, no en cada carga.
+	 */
+	private static function report_if_network_tools_changed( bool $before, bool $after ): void {
+		if ( $before === $after ) {
+			return;
+		}
+		try {
+			if ( ! self::report_now() ) {
+				set_transient( self::TRANSIENT_BACKOFF, 1, self::BACKOFF_SECONDS );
+			}
+		} catch ( \Throwable $e ) {
+			Trusteed_Logger::error( '[spec-048 4.9] capabilities report on bridge save failed: ' . get_class( $e ) );
 		}
 	}
 
@@ -213,6 +293,9 @@ class Trusteed_Capabilities_Reporter {
 				'pluginVersion'      => $version,
 				'signalsProvided'    => self::server_signals(),
 				'agentOrdersEnabled' => self::agent_orders_enabled(),
+				// Los dos nuevos van dentro del cuerpo firmado (el servidor exige `sentAt` con el booleano).
+				'networkToolsEnabled' => self::network_tools_enabled(),
+				'sentAt'              => gmdate( 'Y-m-d\TH:i:s\Z' ),
 			);
 			$body['signature'] = self::sign( $body, $secret );
 

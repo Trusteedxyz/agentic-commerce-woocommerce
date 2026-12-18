@@ -341,7 +341,12 @@ class Trusteed_Enforcement_Api_Client {
 	 * @return Trusteed_Eval_Result
 	 */
 	public function evaluate( array $payload ): Trusteed_Eval_Result {
-		$url      = $this->api_base . '/v1/rules/evaluate';
+		$url = $this->api_base . '/v1/rules/evaluate';
+		// El servidor valida `cartAttributes` como mapa (z.record): un array() vacío de PHP
+		// serializaría `[]` y se rechazaría; se envía `{}`.
+		if ( isset( $payload['orderContext']['cartAttributes'] ) && array() === $payload['orderContext']['cartAttributes'] ) {
+			$payload['orderContext']['cartAttributes'] = new \stdClass();
+		}
 		$raw_body = wp_json_encode( $payload );
 
 		if ( false === $raw_body ) {

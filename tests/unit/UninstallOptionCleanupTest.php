@@ -52,6 +52,8 @@ final class UninstallOptionCleanupTest extends TestCase
         // Formato de fecha y hora del sitio (WordPress): la nota privada del pedido (AB4) escribe la hora con él.
         'date_format',
         'time_format',
+        // Ajustes del plugin del puente WebMCP: el reporte de capacidades sólo los lee (networkToolsEnabled); son de ese plugin.
+        'agenticmcp_webmcp_bridge_options',
     ];
 
     protected function setUp(): void

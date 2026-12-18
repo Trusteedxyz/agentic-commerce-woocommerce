@@ -37,6 +37,8 @@ if (!class_exists('Stub_Captured_Hooks_Registry')) {
     {
         /** @var array<string,callable[]> */
         public static array $hooks = [];
+        /** @var array<string,int> Accepted-args count declared per hook (4th arg of add_action). */
+        public static array $accepted_args = [];
     }
 }
 
@@ -56,6 +58,7 @@ if (!function_exists('add_action')) {
     function add_action(string $hook, callable $cb, int $prio = 10, int $args = 1): void
     {
         Stub_Captured_Hooks_Registry::$hooks[$hook][] = $cb;
+        Stub_Captured_Hooks_Registry::$accepted_args[$hook] = $args;
     }
 }
 
@@ -149,6 +152,9 @@ if (!function_exists('wp_remote_post')) {
     function wp_remote_post($url, $args)
     {
         $GLOBALS['__amcp_wp_remote_post_calls']++;
+        if (!empty($GLOBALS['__amcp_wp_remote_post_throw'])) {
+            throw new \RuntimeException('wp_remote_post boom');
+        }
         $GLOBALS['__amcp_wp_remote_post_last_url']  = $url;
         $GLOBALS['__amcp_wp_remote_post_last_args'] = $args;
         // Respuesta forzada opcional (p. ej. un 400 del servidor).
