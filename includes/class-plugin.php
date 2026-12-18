@@ -257,6 +257,10 @@ class Trusteed_Plugin {
 		$token_broker = new Trusteed_Token_Broker( $api_base, TRUSTEED_VERSION );
 		$token_broker->init();
 
+		// Texto sugerido en Ajustes > Privacidad (lo que el plugin envía a Trusteed).
+		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-privacy-policy-content.php';
+		Trusteed_Privacy_Policy_Content::register();
+
 		// Sincronización de la cuenta Stripe de WooCommerce (opt-in desde el panel).
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-stripe-sync.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/admin/class-stripe-sync-routes.php';
