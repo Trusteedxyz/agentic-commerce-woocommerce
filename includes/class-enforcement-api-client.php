@@ -197,7 +197,7 @@ class Trusteed_Eval_Result {
 			$url = $raw['url'];
 			// Un url presente pero inválido (p. ej. javascript:) descarta todo el bloque.
 			if ( ! is_string( $url ) || strlen( $url ) > 2048 || 1 === preg_match( '/[\x00-\x20\x7f<>"\']/', $url )
-				|| ! in_array( strtolower( (string) parse_url( $url, PHP_URL_SCHEME ) ), array( 'http', 'https' ), true )
+				|| ! in_array( strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ), array( 'http', 'https' ), true )
 				|| false === filter_var( $url, FILTER_VALIDATE_URL ) ) {
 				return null;
 			}

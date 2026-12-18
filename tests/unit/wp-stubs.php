@@ -127,6 +127,14 @@ if (!function_exists('get_transient')) {
     }
 }
 
+if (!function_exists('wp_parse_url')) {
+    // Misma semántica que parse_url() (WP sólo normaliza el caso de URLs sin esquema).
+    function wp_parse_url($url, $component = -1)
+    {
+        return parse_url((string) $url, $component);
+    }
+}
+
 if (!function_exists('wp_json_encode')) {
     function wp_json_encode($data)
     {

@@ -331,9 +331,6 @@ class Trusteed_Plugin {
 		// Enqueue admin assets on plugin settings page.
 		add_action( 'admin_enqueue_scripts', array( $this->settings, 'enqueue_assets' ) );
 
-		// Load text domain for translations.
-		add_action( 'init', array( $this, 'load_textdomain' ) );
-
 		// Checkout enforcement for agent-initiated orders.
 		$this->checkout_enforcer->init();
 
@@ -383,19 +380,6 @@ class Trusteed_Plugin {
 		);
 
 		return 'enforce';
-	}
-
-	/**
-	 * Load the plugin text domain for translations.
-	 *
-	 * @return void
-	 */
-	public function load_textdomain() {
-		load_plugin_textdomain(
-			'trusteed-for-woocommerce',
-			false,
-			dirname( plugin_basename( TRUSTEED_PLUGIN_DIR . 'trusteed-for-woocommerce.php' ) ) . '/languages'
-		);
 	}
 
 	/**

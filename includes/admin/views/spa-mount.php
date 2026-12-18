@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Validate section against the allowlist — default to 'trust-center' if unknown.
-$allowed_sections = array(
+$trusteed_allowed_sections = array(
 	'trust-center',
 	'merchant-center',
 	'settings',
@@ -33,11 +33,11 @@ $allowed_sections = array(
 	// 'trust-center': el comerciante entraba por «Agent Readiness» y veía otro panel.
 	'agent-readiness',
 );
-$safe_section     = in_array( $section ?? '', $allowed_sections, true ) ? $section : 'trust-center';
+$trusteed_safe_section     = in_array( $section ?? '', $trusteed_allowed_sections, true ) ? $section : 'trust-center';
 ?>
 <div
 	id="amcp-root"
-	data-section="<?php echo esc_attr( $safe_section ); ?>"
+	data-section="<?php echo esc_attr( $trusteed_safe_section ); ?>"
 >
 	<?php /* Loading fallback — replaced by the React SPA on mount. */ ?>
 	<div class="amcp-loading" style="padding:20px;color:#666;font-family:sans-serif">

@@ -71,7 +71,7 @@ if ( '' !== $trusteed_uninstall_key ) {
 
 	Trusteed_Disconnect::run(
 		static function ( $endpoint, $body ) use ( $trusteed_uninstall_base, $trusteed_uninstall_key ) {
-			$response = wp_remote_post(
+			$trusteed_response = wp_remote_post(
 				$trusteed_uninstall_base . $endpoint,
 				array(
 					'timeout' => 10,
@@ -84,15 +84,15 @@ if ( '' !== $trusteed_uninstall_key ) {
 				)
 			);
 
-			if ( is_wp_error( $response ) ) {
+			if ( is_wp_error( $trusteed_response ) ) {
 				return null;
 			}
 
-			$decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+			$trusteed_decoded = json_decode( (string) wp_remote_retrieve_body( $trusteed_response ), true );
 
 			return array(
-				'status' => (int) wp_remote_retrieve_response_code( $response ),
-				'body'   => is_array( $decoded ) ? $decoded : array(),
+				'status' => (int) wp_remote_retrieve_response_code( $trusteed_response ),
+				'body'   => is_array( $trusteed_decoded ) ? $trusteed_decoded : array(),
 			);
 		}
 	);
@@ -188,8 +188,8 @@ foreach ( $trusteed_prefixed_options as $trusteed_bare_key ) {
 	$agenticmcp_options[] = 'amcp_' . $trusteed_bare_key;
 }
 
-foreach ( $agenticmcp_options as $option ) {
-	delete_option( $option );
+foreach ( $agenticmcp_options as $trusteed_option_name ) {
+	delete_option( $trusteed_option_name );
 }
 
 // Scheduled events (heartbeat, capabilities report) must not outlive the plugin.

@@ -146,7 +146,7 @@ class Trusteed_Webmcp_Checkout {
 	 * @return string|null
 	 */
 	private static function origin_of( string $url ) {
-		$p = parse_url( $url );
+		$p = wp_parse_url( $url );
 		if ( ! is_array( $p ) || empty( $p['scheme'] ) || empty( $p['host'] ) ) {
 			return null;
 		}

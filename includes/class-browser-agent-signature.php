@@ -75,7 +75,7 @@ final class Trusteed_Browser_Agent_Signature {
 		$this->merchant_id  = $merchant_id;
 		$this->embed_secret = $embed_secret;
 		$this->mode         = self::normalize_mode( $mode );
-		$parts              = parse_url( $site_url );
+		$parts              = wp_parse_url( $site_url );
 		$this->site_origin  = ( is_array( $parts ) && ! empty( $parts['scheme'] ) && ! empty( $parts['host'] ) )
 			? strtolower( $parts['scheme'] ) . '://' . strtolower( $parts['host'] ) . ( isset( $parts['port'] ) ? ':' . $parts['port'] : '' )
 			: '';
@@ -127,7 +127,7 @@ final class Trusteed_Browser_Agent_Signature {
 		if ( '' === $secret ) {
 			return null;
 		}
-		$target = parse_url( $uri );
+		$target = wp_parse_url( $uri );
 		$path   = is_array( $target ) && isset( $target['path'] ) && '' !== $target['path'] ? $target['path'] : '/';
 		$url    = $this->site_origin . $path . ( isset( $target['query'] ) ? '?' . $target['query'] : '' );
 
@@ -345,7 +345,7 @@ final class Trusteed_Browser_Agent_Signature {
 		if ( ! preg_match( '/https?:\/\/[^"\s,;]+/i', $header, $m ) ) {
 			return '';
 		}
-		$parts = parse_url( $m[0] );
+		$parts = wp_parse_url( $m[0] );
 		if ( ! is_array( $parts ) || 'https' !== strtolower( (string) ( $parts['scheme'] ?? '' ) ) || empty( $parts['host'] ) ) {
 			return '';
 		}
@@ -372,7 +372,7 @@ final class Trusteed_Browser_Agent_Signature {
 			}
 		}
 		// El Host que verifica la API es el del sitio, no el que manda el cliente.
-		$headers['host'] = (string) parse_url( $this->site_origin, PHP_URL_HOST ) . ( ( $port = parse_url( $this->site_origin, PHP_URL_PORT ) ) ? ':' . $port : '' );
+		$headers['host'] = (string) wp_parse_url( $this->site_origin, PHP_URL_HOST ) . ( ( $port = wp_parse_url( $this->site_origin, PHP_URL_PORT ) ) ? ':' . $port : '' );
 		return $headers;
 	}
 
