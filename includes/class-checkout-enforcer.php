@@ -243,6 +243,11 @@ class Trusteed_Checkout_Enforcer {
 		// Blocks / Store API checkout: fires during AJAX order creation.
 		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'enforce_rules_blocks' ), 10, 2 );
 
+		// WooCommerce >= 11.4 trae UCP nativo (wc/ucp/v1), cuyo `complete` no dispara
+		// ni woocommerce_checkout_process ni ..._update_order_from_request. Este gancho (WC >= 9.9) sí corre
+		// con el pedido aún en borrador. En un gancho inexistente add_action es inocuo.
+		add_action( 'woocommerce_checkout_validate_order_before_payment', array( $this, 'enforce_rules_ucp_native' ), 10, 2 );
+
 		// 2.3.6 (5b): la REST de pedidos no puede escribir la atribución del agente.
 		Trusteed_Rest_Order_Meta_Guard::register();
 	}
@@ -493,6 +498,76 @@ class Trusteed_Checkout_Enforcer {
 			return;
 		}
 
+		$this->stamp_allow_meta( $order );
+	}
+
+	/**
+	 * Enforce rules on the native WooCommerce UCP checkout (wc/ucp/v1, WC >= 11.4) and any other caller of
+	 * OrderController::validate_order_before_payment().
+	 *
+	 * Fires via woocommerce_checkout_validate_order_before_payment (WC >= 9.9) while the order is still a
+	 * draft; errors added to $errors make WooCommerce refuse to take the order to payment. The regular Store
+	 * API checkout fires this same hook right after woocommerce_store_api_checkout_update_order_from_request,
+	 * where enforce_rules_blocks() already evaluated the order: that case is skipped, never evaluated twice.
+	 * The order is evaluated as an agent's (force_agentic). Failure policy is the one run_evaluation() applies.
+	 * Limit: did_action() is per process, not per order; a third-party plugin chaining checkouts with
+	 * rest_do_request() in one process could skip this evaluation. WooCommerce turns every error into a
+	 * 400 RouteException with the joined text, so the caller only gets text (no code, no 403/503).
+	 *
+	 * @since 2.5.21
+	 *
+	 * @param \WC_Order $order  The draft order.
+	 * @param \WP_Error $errors Validation errors collected by WooCommerce.
+	 * @return void
+	 */
+	public function enforce_rules_ucp_native( $order, $errors ): void {
+		if ( did_action( 'woocommerce_store_api_checkout_update_order_from_request' ) > 0 || ! ( $errors instanceof \WP_Error ) ) {
+			return;
+		}
+
+		// La sesión de wc/ucp/v1 no lleva SESSION_AGENT_ID: sin forzarlo se evaluaría como persona
+		// (sin endpointClass agéntico y, con el evaluador caído, fail-open). Aquí solo se llega por UCP.
+		$this->force_agentic = true;
+		try {
+			$decision = $this->run_evaluation(
+				fn(): array => $this->build_order_context_from_order( $order, null ),
+				array( method_exists( $order, 'get_meta' ) ? $order->get_meta( Trusteed_Agent_Identity::REQUEST_TOKEN_FIELD, true ) : '' )
+			);
+		} finally {
+			$this->force_agentic = false;
+		}
+
+		if ( self::DECISION_UNAVAILABLE === $decision ) {
+			$errors->add( 'trusteed_agent_unverifiable', __( 'Your order could not be verified right now. Please try again in a few minutes.', 'trusteed-for-woocommerce' ) );
+			return;
+		}
+
+		if ( 'BLOCK' === $decision ) {
+			$errors->add(
+				'trusteed_agent_blocked',
+				trim(
+					__(
+						'Your order could not be completed because it did not pass the store\'s agent verification rules. Please contact the store if you believe this is an error.',
+						'trusteed-for-woocommerce'
+					) . ' ' . ( is_array( $this->last_agent_reason ) ? Trusteed_Eval_Result::human_detail( $this->last_agent_reason ) : '' )
+				)
+			);
+			return;
+		}
+
+		$this->stamp_allow_meta( $order );
+	}
+
+	/**
+	 * ALLOW path shared by the Blocks and native-UCP checkouts: browser signature, channel and, only for a
+	 * DID proven by a valid token, the agent attribution metas.
+	 *
+	 * @since 2.5.21
+	 *
+	 * @param \WC_Order $order Order to annotate.
+	 * @return void
+	 */
+	private function stamp_allow_meta( $order ): void {
 		// 2.5.2: la verificación de firma se anota (observe y enforce), sin cambiar nada más.
 		if ( '' !== $this->browser_signature_meta() ) {
 			$order->update_meta_data( Trusteed_Browser_Agent_Signature::META_KEY, $this->browser_signature_meta() );
