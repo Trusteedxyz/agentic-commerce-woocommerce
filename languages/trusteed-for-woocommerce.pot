@@ -608,3 +608,141 @@ msgstr ""
 #: includes/class-checkout-enforcer.php
 msgid "Your order could not be verified right now. Please try again in a few minutes."
 msgstr ""
+
+#: includes/admin/class-admin-spa-loader.php:243
+msgid "Trusteed: the admin-spa bundle has not been built. Run pnpm build in packages/wp-plugin."
+msgstr ""
+
+#: includes/class-api-client.php:311
+msgid "Refusing to send credentials to a link-local, unique-local or cloud metadata address."
+msgstr ""
+
+#: includes/class-api-client.php:329
+msgid "Refusing to send credentials over an insecure (non-HTTPS) connection. Configure an HTTPS API URL."
+msgstr ""
+
+#: includes/class-api-client.php:335
+msgid "Refusing to send credentials to an untrusted API host. Configure a Trusteed API URL."
+msgstr ""
+
+#: includes/class-api-client.php:514
+msgid "Trusteed is not responding normally right now. Please try again in a few minutes."
+msgstr ""
+
+#: includes/class-api-client.php:606
+msgid "Trusteed asked for a domain check this plugin does not understand. Update the plugin and try again."
+msgstr ""
+
+#: includes/class-catalog-sync.php:646
+#, php-format
+msgid "The sync finished with errors: %1$d request(s) failed and %2$d product(s) were sent. See the PHP error log for details."
+msgstr ""
+
+#: includes/class-catalog-sync.php:659
+msgid "There are no published products to sync."
+msgstr ""
+
+#: includes/class-catalog-sync.php:663
+#, php-format
+msgid "%d product(s) synced to Trusteed."
+msgstr ""
+
+#: includes/class-catalog-sync.php:671
+#, php-format
+msgid "%d product(s) were skipped: no price, no name, no valid link, an unsupported stock status or too much data."
+msgstr ""
+
+#: includes/class-checkout-enforcer.php:421
+msgid "Your order could not be completed because it did not pass the store's agent verification rules. Please contact the store if you believe this is an error."
+msgstr ""
+
+#: includes/class-checkout-enforcer.php:495
+msgid "Your order could not be completed because it did not pass the store's agent verification rules."
+msgstr ""
+
+#: includes/class-privacy-policy-content.php:45
+msgid "Suggested text. Once your store is connected to Trusteed, this store sends data to Trusteed (api.trusteed.xyz) so that your rules for AI agents can be checked and applied. Nothing is sent until the store is connected."
+msgstr ""
+
+#: includes/class-privacy-policy-content.php:46
+msgid "At every checkout, including customers who are not using an AI agent, the store sends: the cart total and currency, the number of items, coupon codes, each line's product id, quantity and unit price, the product categories, the billing and shipping country, the payment method chosen, and a few yes/no signals about the cart and address (for example, whether a shipping address looks like a PO box). When an AI agent is involved, its identifier is sent too. The street address itself is not sent."
+msgstr ""
+
+#: includes/class-privacy-policy-content.php:47
+msgid "For every order whose status becomes Completed, the store sends the order id and number, currency, total and dates. For orders placed by an AI agent, it also sends the agent identifier when the order is placed, refunded or cancelled."
+msgstr ""
+
+#: includes/class-privacy-policy-content.php:48
+msgid "The store does not send customers' names, email addresses, phone numbers or street addresses. Trusteed also receives the public product catalog, the store's tax display settings, the address and title of its published Terms, Privacy and Returns pages, and the plugin version."
+msgstr ""
+
+#: includes/class-privacy-policy-content.php:50
+#, php-format
+msgid "Trusteed Terms of Service: %1$s. Trusteed Privacy Policy: %2$s."
+msgstr ""
+
+#: includes/class-settings.php:161
+msgid "Trusteed — enforcement is not configured. Click Reconnect to enable agent verification."
+msgstr ""
+
+#: includes/class-settings.php:195
+msgid "Could not sign a backend call because the installation's HMAC secret is missing. Your Trusteed integration is not fully configured. Reconnect the plugin to restore agent-event sync."
+msgstr ""
+
+#: includes/class-settings.php:225
+msgid "The remote evaluator is frequently returning 4xx errors. This usually indicates incorrect credentials or identifiers. Check the following values on the Trusteed tab:"
+msgstr ""
+
+#: includes/class-settings.php:353
+msgid "Enter your Trusteed email and password. If you don't have an account, we'll create one automatically."
+msgstr ""
+
+#: includes/class-settings.php:367
+msgid "you@yourstore.com"
+msgstr ""
+
+#: includes/class-settings.php:396
+#, php-format
+msgid "When you click \"Connect my store\", this plugin sends to Trusteed (api.trusteed.xyz) the email and password you entered, your store URL and name, and your WooCommerce version, to create or link your Trusteed account. The password is sent over HTTPS to sign in and is not stored in WordPress. See the <a href=\"%1$s\" target=\"_blank\" rel=\"noopener noreferrer\">Terms of Service</a> and the <a href=\"%2$s\" target=\"_blank\" rel=\"noopener noreferrer\">Privacy Policy</a>."
+msgstr ""
+
+#: includes/class-settings.php:430
+#, php-format
+msgid "Paste an API key from your %s and connect without entering your password in WordPress."
+msgstr ""
+
+#: includes/class-settings.php:581
+msgid "Fallback mode updated. Reload the plugin (deactivate + activate) to apply."
+msgstr ""
+
+#: includes/class-settings.php:594
+msgid "Checkout protection"
+msgstr ""
+
+#: includes/class-settings.php:595
+msgid "Choose what happens to a checkout that needs a Trusteed check if Trusteed does not answer in time."
+msgstr ""
+
+#: includes/class-settings.php:601
+msgid "If Trusteed does not answer"
+msgstr ""
+
+#: includes/class-settings.php:605
+msgid "Block (recommended)"
+msgstr ""
+
+#: includes/class-settings.php:606
+msgid "an AI agent that cannot be checked does not get through. Shoppers are not blocked because of it."
+msgstr ""
+
+#: includes/class-settings.php:610
+msgid "Allow and record"
+msgstr ""
+
+#: includes/class-settings.php:611
+msgid "the checkout usually goes through and the missed check is recorded; an agent whose identity cannot be verified is still stopped. Meant for a short trial period."
+msgstr ""
+
+#: includes/class-settings.php:623
+msgid "An AI agent that buys by browsing your site looks like a person unless it signs its requests. If the check fails or is slow, the buyer is treated as a person. This setting applies immediately. Enforce takes effect once Trusteed enables full signature verification."
+msgstr ""
