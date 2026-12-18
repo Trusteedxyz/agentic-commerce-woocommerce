@@ -229,4 +229,61 @@ final class StripeSyncTest extends TestCase
         $this->assertSame('no_stripe_key', $r['code']);
         $this->assertSame(0, $calls);
     }
+
+    public function test_b4_lector_local_acepta_sk_y_rk_solo_para_verificar_pagos(): void
+    {
+        $this->assertSame(
+            ['secret_key' => self::SK_LIVE, 'mode' => 'live'],
+            Trusteed_Stripe_Sync::read_local_verification_credentials(['testmode' => 'no', 'secret_key' => self::SK_LIVE])
+        );
+        $this->assertSame(
+            ['secret_key' => self::TEST_KEY, 'mode' => 'test'],
+            Trusteed_Stripe_Sync::read_local_verification_credentials(['testmode' => 'yes', 'test_secret_key' => self::TEST_KEY])
+        );
+        // Mismo contrato de modo y formato que el lector del sync.
+        $this->assertNull(Trusteed_Stripe_Sync::read_local_verification_credentials(['testmode' => 'yes', 'test_secret_key' => self::SK_LIVE]));
+        $this->assertNull(Trusteed_Stripe_Sync::read_local_verification_credentials(['testmode' => 'yes', 'test_secret_key' => 'pk_' . 'test_' . 'AAAAAAAAAAAAAAAAAAAAAAAAAAAA']));
+        $this->assertNull(Trusteed_Stripe_Sync::read_local_verification_credentials([]));
+    }
+
+    public function test_b4_el_verificador_local_usa_el_lector_local_y_el_sync_no(): void
+    {
+        $agent = (string) file_get_contents(__DIR__ . '/../../includes/class-agent-orders-endpoint.php');
+        $this->assertStringContainsString('Trusteed_Stripe_Sync::read_local_verification_credentials(', $agent);
+        $this->assertStringNotContainsString('Trusteed_Stripe_Sync::read_credentials(', $agent);
+        // El lector local jamás alimenta lo que se envía a Trusteed.
+        $routes = (string) file_get_contents(__DIR__ . '/../../includes/admin/class-stripe-sync-routes.php');
+        $sync   = (string) file_get_contents(__DIR__ . '/../../includes/class-stripe-sync.php');
+        $this->assertStringNotContainsString('read_local_verification_credentials', $routes);
+        $this->assertStringNotContainsString('self::read_local_verification_credentials', $sync);
+    }
+
+    public function test_b4_con_sk_el_sync_no_envia_pero_el_verificador_local_si_verifica(): void
+    {
+        $settings = ['testmode' => 'no', 'secret_key' => self::SK_LIVE];
+        $calls = 0;
+        $sync = new Trusteed_Stripe_Sync(static fn() => 'tok', 'https://api.trusteed.xyz', static function () use (&$calls): array {
+            $calls++;
+            return ['status' => 200, 'body' => '{}'];
+        });
+        $this->assertSame('no_stripe_key', $sync->sync($settings)['code']);
+        $this->assertSame(0, $calls);
+
+        require_once __DIR__ . '/../../includes/class-payment-verifier.php';
+        $got = [];
+        $verifier = new Trusteed_Payment_Verifier(
+            static function (string $url, array $args) use (&$got): array {
+                $got[] = $args['headers']['Authorization'];
+                return ['status' => 200, 'body' => '{"status":"succeeded","amount_received":100,"currency":"eur"}'];
+            },
+            static function () use ($settings): string {
+                $c = Trusteed_Stripe_Sync::read_local_verification_credentials($settings);
+                return null === $c ? '' : $c['secret_key'];
+            },
+            static fn(): ?array => null,
+            static fn(string $ref, int $order_id): bool => false
+        );
+        $this->assertSame(['ok' => true, 'reason' => 'verified'], $verifier->verify('', 'pi_X', 100, 'EUR', 5));
+        $this->assertSame(['Bearer ' . self::SK_LIVE], $got);
+    }
 }

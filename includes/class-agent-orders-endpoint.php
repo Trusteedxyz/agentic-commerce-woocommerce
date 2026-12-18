@@ -106,7 +106,7 @@ final class Trusteed_Agent_Orders_Endpoint {
 			null,
 			static function (): string {
 				$settings = get_option( Trusteed_Stripe_Sync::STRIPE_SETTINGS_OPTION, array() );
-				$creds    = Trusteed_Stripe_Sync::read_credentials( is_array( $settings ) ? $settings : array() );
+				$creds    = Trusteed_Stripe_Sync::read_local_verification_credentials( is_array( $settings ) ? $settings : array() );
 				return null === $creds ? '' : $creds['secret_key'];
 			},
 			static function (): ?array {

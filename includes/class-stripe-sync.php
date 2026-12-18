@@ -35,6 +35,9 @@ class Trusteed_Stripe_Sync {
 	 */
 	private const KEY_PATTERN = '/^rk_(test|live)_[A-Za-z0-9]{24,200}$/';
 
+	/** Sólo para la verificación local de pagos (ver read_local_verification_credentials). */
+	private const LOCAL_KEY_PATTERN = '/^(?:sk|rk)_(test|live)_[A-Za-z0-9]{24,200}$/';
+
 	/** El Bearer del comerciante sólo puede viajar a hosts de Trusteed. */
 	private const ALLOWED_API_HOSTS = array(
 		'api.trusteed.xyz',
@@ -73,6 +76,27 @@ class Trusteed_Stripe_Sync {
 		$key  = $settings[ $test ? 'test_secret_key' : 'secret_key' ] ?? '';
 		$mode = $test ? 'test' : 'live';
 		if ( ! is_string( $key ) || 1 !== preg_match( self::KEY_PATTERN, $key, $m ) || $m[1] !== $mode ) {
+			return null;
+		}
+		return array(
+			'secret_key' => $key,
+			'mode'       => $mode,
+		);
+	}
+
+	/**
+	 * Clave para verificar pagos LOCALMENTE (Agent orders: consulta a Stripe desde la
+	 * tienda). Acepta `sk_` y `rk_`; nunca se envía a Trusteed: el sync y `describe()`
+	 * usan sólo `read_credentials()` (`rk_`).
+	 *
+	 * @param array<string,mixed> $settings Contenido de `woocommerce_stripe_settings`.
+	 * @return array{secret_key:string,mode:string}|null
+	 */
+	public static function read_local_verification_credentials( array $settings ): ?array {
+		$test = 'yes' === ( $settings['testmode'] ?? 'no' );
+		$key  = $settings[ $test ? 'test_secret_key' : 'secret_key' ] ?? '';
+		$mode = $test ? 'test' : 'live';
+		if ( ! is_string( $key ) || 1 !== preg_match( self::LOCAL_KEY_PATTERN, $key, $m ) || $m[1] !== $mode ) {
 			return null;
 		}
 		return array(
