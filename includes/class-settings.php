@@ -388,6 +388,26 @@ class Trusteed_Settings {
 					</tbody>
 				</table>
 
+				<p class="description" id="amcp-onboard-disclosure">
+					<?php
+					echo wp_kses(
+						sprintf(
+							/* translators: 1: Terms of Service URL, 2: Privacy Policy URL. */
+							__( 'When you click "Connect my store", this plugin sends to Trusteed (api.trusteed.xyz) the email and password you entered, your store URL and name, and your WooCommerce version, to create or link your Trusteed account. The password is sent over HTTPS to sign in and is not stored in WordPress. See the <a href="%1$s" target="_blank" rel="noopener noreferrer">Terms of Service</a> and the <a href="%2$s" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.', 'trusteed-for-woocommerce' ),
+							esc_url( 'https://trusteed.xyz/en/terms' ),
+							esc_url( 'https://trusteed.xyz/en/privacy' )
+						),
+						array(
+							'a' => array(
+								'href'   => array(),
+								'target' => array(),
+								'rel'    => array(),
+							),
+						)
+					);
+					?>
+				</p>
+
 				<div class="agenticmcp-actions">
 					<button
 						type="button"
