@@ -577,3 +577,56 @@ msgstr "Esta compra necesita la aprobación del comercio antes de poder pagarse.
 #: includes/class-checkout-enforcer.php
 msgid "Your order could not be verified right now. Please try again in a few minutes."
 msgstr "No hemos podido verificar tu pedido en este momento. Inténtalo de nuevo en unos minutos."
+
+#: includes/class-settings.php:561
+msgid "Fallback mode"
+msgstr "Modo de fallo"
+
+#: includes/class-api-client.php:606
+msgid "Trusteed asked for a domain check this plugin does not understand. Update the plugin and try again."
+msgstr "Trusteed ha pedido una comprobación de dominio que este plugin no entiende. Actualiza el plugin e inténtalo de nuevo."
+
+#: includes/class-catalog-sync.php:646
+#, php-format
+msgid "The sync finished with errors: %1$d request(s) failed and %2$d product(s) were sent. See the PHP error log for details."
+msgstr "La sincronización ha terminado con errores: %1$d solicitud(es) han fallado y se han enviado %2$d producto(s). Consulta el registro de errores de PHP para más detalles."
+
+#: includes/class-catalog-sync.php:659
+msgid "There are no published products to sync."
+msgstr "No hay productos publicados que sincronizar."
+
+#: includes/class-catalog-sync.php:663
+#, php-format
+msgid "%d product(s) synced to Trusteed."
+msgstr "%d producto(s) sincronizado(s) con Trusteed."
+
+#: includes/class-catalog-sync.php:671
+#, php-format
+msgid "%d product(s) were skipped: no price, no name, no valid link, an unsupported stock status or too much data."
+msgstr "Se han omitido %d producto(s): sin precio, sin nombre, sin enlace válido, con un estado de stock no admitido o con demasiados datos."
+
+#: includes/class-privacy-policy-content.php:45
+msgid "Suggested text. Once your store is connected to Trusteed, this store sends data to Trusteed (api.trusteed.xyz) so that your rules for AI agents can be checked and applied. Nothing is sent until the store is connected."
+msgstr "Texto sugerido. Cuando tu tienda está conectada a Trusteed, envía datos a Trusteed (api.trusteed.xyz) para que tus reglas para agentes de IA se puedan comprobar y aplicar. No se envía nada hasta que la tienda está conectada."
+
+#: includes/class-privacy-policy-content.php:46
+msgid "At every checkout, including customers who are not using an AI agent, the store sends: the cart total and currency, the number of items, coupon codes, each line's product id, quantity and unit price, the product categories, the billing and shipping country, the payment method chosen, and a few yes/no signals about the cart and address (for example, whether a shipping address looks like a PO box). When an AI agent is involved, its identifier is sent too. The street address itself is not sent."
+msgstr "En cada checkout, también el de clientes que no usan un agente de IA, la tienda envía: el total del carrito y la moneda, el número de artículos, los códigos de cupón, el id, la cantidad y el precio unitario de cada línea, las categorías de los productos, el país de facturación y de envío, el método de pago elegido y algunas señales de sí/no sobre el carrito y la dirección (por ejemplo, si una dirección de envío parece un apartado de correos). Si interviene un agente de IA, también se envía su identificador. La dirección postal en sí no se envía."
+
+#: includes/class-privacy-policy-content.php:47
+msgid "For every order whose status becomes Completed, the store sends the order id and number, currency, total and dates. For orders placed by an AI agent, it also sends the agent identifier when the order is placed, refunded or cancelled."
+msgstr "Por cada pedido cuyo estado pasa a Completado, la tienda envía el id y el número del pedido, la moneda, el total y las fechas. En los pedidos hechos por un agente de IA, además envía el identificador del agente cuando el pedido se realiza, se reembolsa o se cancela."
+
+#: includes/class-privacy-policy-content.php:48
+msgid "The store does not send customers' names, email addresses, phone numbers or street addresses. Trusteed also receives the public product catalog, the store's tax display settings, the address and title of its published Terms, Privacy and Returns pages, and the plugin version."
+msgstr "La tienda no envía los nombres, correos electrónicos, teléfonos ni direcciones postales de los clientes. Trusteed también recibe el catálogo público de productos, los ajustes de visualización de impuestos de la tienda, la dirección y el título de sus páginas publicadas de Términos, Privacidad y Devoluciones, y la versión del plugin."
+
+#: includes/class-privacy-policy-content.php:50
+#, php-format
+msgid "Trusteed Terms of Service: %1$s. Trusteed Privacy Policy: %2$s."
+msgstr "Términos del servicio de Trusteed: %1$s. Política de privacidad de Trusteed: %2$s."
+
+#: includes/class-settings.php:396
+#, php-format
+msgid "When you click \"Connect my store\", this plugin sends to Trusteed (api.trusteed.xyz) the email and password you entered, your store URL and name, and your WooCommerce version, to create or link your Trusteed account. The password is sent over HTTPS to sign in and is not stored in WordPress. See the <a href=\"%1$s\" target=\"_blank\" rel=\"noopener noreferrer\">Terms of Service</a> and the <a href=\"%2$s\" target=\"_blank\" rel=\"noopener noreferrer\">Privacy Policy</a>."
+msgstr "Al pulsar «Conectar mi tienda», este plugin envía a Trusteed (api.trusteed.xyz) el correo y la contraseña que has introducido, la URL y el nombre de tu tienda y tu versión de WooCommerce, para crear o vincular tu cuenta de Trusteed. La contraseña se envía por HTTPS para iniciar sesión y no se guarda en WordPress. Consulta los <a href=\"%1$s\" target=\"_blank\" rel=\"noopener noreferrer\">Términos del servicio</a> y la <a href=\"%2$s\" target=\"_blank\" rel=\"noopener noreferrer\">Política de privacidad</a>."
