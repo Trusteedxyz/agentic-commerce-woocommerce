@@ -25,8 +25,8 @@ final class AgentDiscoveryTest extends TestCase
 
         $this->assertStringContainsString('Discovery MCP endpoint: https://api.trusteed.xyz/xures/mcp/discovery', $txt);
         $this->assertStringContainsString('Checkout MCP endpoint: https://api.trusteed.xyz/xures/mcp/checkout', $txt);
-        // Orden: credencial -> producto -> carrito -> envío -> quote_checkout -> preview_checkout -> complete_checkout.
-        $order = array('create_agent_credential', 'search_products', 'create_cart', 'get_shipping_rates', 'select_shipping_option', 'quote_checkout', 'preview_checkout', 'complete_checkout');
+        // Orden: credencial -> producto -> carrito -> envío -> preview_checkout -> complete_checkout.
+        $order = array('create_agent_credential', 'search_products', 'create_cart', 'get_shipping_rates', 'select_shipping_option', 'preview_checkout', 'complete_checkout');
         $last  = -1;
         foreach ($order as $tool) {
             $pos = strpos($txt, $tool);
@@ -36,10 +36,17 @@ final class AgentDiscoveryTest extends TestCase
         }
         $this->assertStringContainsString('get_checkout_conditions', $txt);
         $this->assertStringContainsString('guest_mandate_required', $txt);
+        $this->assertStringContainsString('- If preview_checkout returns approval_url, give that link to the buyer. On that page the buyer sees the items, the total and the payment option, and approves. Then call await_checkout_approval if it is in the tool list, and complete_checkout once the approval is reported. If the store needs a further confirmation, complete_checkout says so in next_action: follow it.', $txt);
+        $this->assertStringContainsString('Never ask for card numbers or wallet keys', $txt);
+        $this->assertStringContainsString('Do not tell the buyer a total is final when total_is_final is false', $txt);
+        $this->assertStringNotContainsString('quote_checkout', $txt);
+        foreach (array('total_is_final', 'tax_status', 'payment_options', 'approval_url', 'await_checkout_approval', 'next_action', 'get_shipping_rates with the buyer\'s delivery address') as $needle) {
+            $this->assertStringContainsString($needle, $txt, $needle);
+        }
         $this->assertStringContainsString('create_agent_credential (where the store accepts guest agent purchases)', $txt);
-        $this->assertStringContainsString('Where it does not, checkout needs an OAuth 2.1 client-credentials token registered in advance for the agent operator.', $txt);
+        $this->assertStringContainsString('Where guest purchases are not accepted, checkout needs an OAuth 2.1 client-credentials token registered in advance for the agent operator.', $txt);
         $this->assertStringContainsString('A preview is a quote, not an order: the order is placed at complete_checkout.', $txt);
-        $this->assertStringContainsString('may need the buyer budget (payment mandate) if the store requires it', $txt);
+        $this->assertStringContainsString('may need the buyer\'s spending limit (payment mandate); without it the answer is guest_mandate_required. The mandate limits what the agent may spend; it does not show that the buyer agreed.', $txt);
     }
 
     public function test_llms_txt_omits_the_checkout_endpoint_when_it_cannot_be_derived(): void

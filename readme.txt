@@ -4,7 +4,7 @@ Tags: ai, mcp, agentic-commerce, ai-agents, product-search, chatgpt, claude, ai-
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.19
+Stable tag: 2.5.20
 WC requires at least: 8.0
 WC tested up to: 11.0
 License: GPLv2 or later
@@ -150,6 +150,12 @@ Investigating the report surfaced something it did not flag: an OAuth scope (mcp
 == Changelog ==
 
 Full history: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
+= 2.5.20 =
+* Changed: The checkout tools script bundled with the plugin (the WebMCP checkout tools, only active when "WebMCP checkout tools" is not Off) now registers get_checkout, update_checkout and complete_checkout in window.toolManager when the browser exposes it, and in modelContext otherwise. Nothing changes if "WebMCP checkout tools" is set to Off.
+* Changed: The three checkout tools now declare an output schema (a generic JSON object) alongside the input schema they already had. The tool names, descriptions, input schemas and behaviour are the same.
+* Changed: The /llms.txt the plugin serves on your store now describes the steps for an agent to buy as a guest and how the buyer approves: the list of steps no longer includes quote_checkout; get_shipping_rates is called with the buyer's delivery address; preview_checkout returns the order total and says whether it is final (total_is_final, tax_status), and the agent must not call a total final when total_is_final is false; payment_options are put to the buyer, who chooses (the agent never asks for card numbers or wallet keys); if preview_checkout returns approval_url the agent gives that link to the buyer, who sees the items, the total and the payment option and approves, then the agent calls await_checkout_approval (if listed) and complete_checkout; if the store needs a further confirmation, complete_checkout says so in next_action. It also says the spending limit (payment mandate) limits what the agent may spend and does not show that the buyer agreed, and that a preview is a quote, not an order.
+* Changed: Wording of the guest-purchase line in /llms.txt: "Where guest purchases are not accepted" replaces "Where it does not", and "the buyer's spending limit (payment mandate)" replaces "the buyer budget (payment mandate)".
 
 = 2.5.19 =
 * Added: Your store's own domain now serves the discovery documents Trusteed generates for it, so AI agents can find them there: /.well-known/ucp, /.well-known/ucp-capabilities.json and /.well-known/agent-card.json. Copies are cached for 5 minutes and only answered when nothing else on your site serves that address. Your web server must pass /.well-known/ requests to WordPress.

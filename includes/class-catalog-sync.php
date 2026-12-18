@@ -316,7 +316,7 @@ class Trusteed_Catalog_Sync {
 	 * @return void
 	 */
 	public function sync_full_catalog_step() {
-		// shortcut: no lock between runs, parallel chains only duplicate upserts; add one in 2.5.20.
+		// shortcut: no lock between runs, parallel chains only duplicate upserts; add one in a later version.
 		if ( ! $this->is_connected() ) {
 			delete_option( self::FULL_SYNC_STATE );
 			return;
