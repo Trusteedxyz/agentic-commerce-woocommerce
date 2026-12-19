@@ -9,7 +9,7 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 ### Added
 
 - The connection form now says, right above the "Connect my store" button, what is sent to Trusteed (your email and password, store URL and name, and WooCommerce version, to create or link your account) and links the Terms of Service and the Privacy Policy. The password is sent over HTTPS to sign in and is not stored in WordPress.
-- The plugin adds a suggested text to WordPress's privacy guide (Settings > Privacy) describing what the store sends to Trusteed once connected.
+- The plugin adds a suggested text to WordPress's privacy guide (Settings > Privacy) describing what the store sends to Trusteed once connected. It also covers the technical data of the installation, the last-modified date of the legal pages, the agent reference on completed orders and notices, the WordPress user ID of the panel, and the signature check for browser agents.
 - Stripe sync can now be switched off from the plugin: a new DELETE on the `trusteed/v1/stripe-sync` route (same permissions as before) removes the opt-in, and after that a change in the Stripe settings no longer sends the key again. As with PayPal, it does not call Trusteed; revoke the key in Stripe to stop it for good.
 
 ### Removed
