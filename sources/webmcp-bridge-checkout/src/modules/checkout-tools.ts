@@ -1,7 +1,7 @@
 /**
  * Tools WebMCP de la página de pago de WooCommerce / Magento / PrestaShop.
  * Cada tool hace POST al endpoint del plugin, que marca la sesión como agéntica
- * en el servidor. Módulo independiente: no usa el polyfill ni BRIDGE_TOOL_NAMES.
+ * en el servidor. No importa el polyfill: lo detecta por su marca y registra con su firma posicional.
  */
 
 import { getToolManager, toolManagerForm } from "../register-w3c.js";
@@ -170,6 +170,109 @@ export function registerPageTools(
   }
 }
 
+const POLYFILL_BRAND = "__webmcpBridgePolyfill__";
+
+interface PolyfillHost {
+  listTools(): Array<{ name: string }>;
+  registerTool(
+    name: string,
+    description: string,
+    inputSchema: object | undefined,
+    callback: (args: unknown, o?: { signal?: AbortSignal }) => unknown,
+    options?: { annotations?: object; outputSchema?: object }
+  ): unknown;
+  unregisterTool(name: string): void;
+}
+
+const hostContext = (): unknown =>
+  (document as unknown as { modelContext?: unknown }).modelContext ??
+  (navigator as unknown as { modelContext?: unknown }).modelContext;
+
+/**
+ * Registra en el polyfill del puente (firma posicional, a diferencia del host nativo, que recibe un objeto).
+ * Sin duplicar por `listTools` y retirando las tools al abortar.
+ */
+function registerOnPolyfill(
+  ctx: PolyfillHost,
+  tools: readonly CheckoutTool[],
+  signal: AbortSignal
+): void {
+  const present = new Set(ctx.listTools().map((t) => t.name));
+  const mine = tools.filter((x) => !present.has(x.name));
+  for (const t of mine) {
+    try {
+      ctx.registerTool(
+        t.name,
+        t.description,
+        t.inputSchema,
+        (args, o) => t.execute(args, o),
+        { annotations: t.annotations, outputSchema: t.outputSchema }
+      );
+    } catch {
+      /* una tool que falla no corta el resto */
+    }
+  }
+  // Solo lo que registró este montaje: lo que ya estaba es de otro.
+  signal.addEventListener("abort", () => {
+    for (const t of mine) {
+      try {
+        ctx.unregisterTool(t.name);
+      } catch {
+        /* ignorado a propósito */
+      }
+    }
+  });
+}
+
+/** true si había host (nativo o polyfill) y se registró; false si todavía no hay ninguno. */
+export function registerOnHost(
+  tools: readonly CheckoutTool[],
+  signal: AbortSignal
+): boolean {
+  const ctx = hostContext();
+  // toolManager gana: es lo que ve el agente del navegador (el polyfill es solo de página).
+  if (
+    !getToolManager() &&
+    ctx &&
+    (ctx as Record<string, unknown>)[POLYFILL_BRAND] === true
+  ) {
+    registerOnPolyfill(ctx as PolyfillHost, tools, signal);
+    return true;
+  }
+  // Un modelContext sin registerTool no es host: se sigue esperando.
+  if (!hasNativeHost()) return false;
+  registerPageTools(tools, signal);
+  return true;
+}
+
+const WAIT_STEP_MS = 100;
+const WAIT_MAX_MS = 5000;
+
+/**
+ * Registra ya si hay host; si no, espera (≤5 s, cada 100 ms) a que lo publique el puente
+ * de la CDN, que carga aparte. Al abortar o agotarse el límite no queda ningún temporizador.
+ */
+export function registerWhenHost(
+  tools: readonly CheckoutTool[],
+  signal: AbortSignal
+): void {
+  if (registerOnHost(tools, signal)) return;
+  let waited = 0;
+  const timer = setInterval(() => {
+    waited += WAIT_STEP_MS;
+    if (registerOnHost(tools, signal)) {
+      clearInterval(timer);
+    } else if (waited >= WAIT_MAX_MS) {
+      clearInterval(timer);
+      // Sin datos de la tienda ni del comprador: solo que no hubo host.
+      console.warn(
+        "[webmcp-bridge] no WebMCP host appeared within 5 s — page tools were not registered."
+      );
+    }
+  }, WAIT_STEP_MS);
+  signal.addEventListener("abort", () => clearInterval(timer));
+}
+
 export function mountCheckoutTools(cfg: CheckoutToolsConfig): {
   unregister(): void;
 } {
@@ -179,6 +282,6 @@ export function mountCheckoutTools(cfg: CheckoutToolsConfig): {
     );
   }
   const controller = new AbortController();
-  registerPageTools(createCheckoutTools(cfg), controller.signal);
+  registerWhenHost(createCheckoutTools(cfg), controller.signal);
   return { unregister: () => controller.abort() };
 }

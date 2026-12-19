@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 EXPECTED_ADMIN_SPA=2659d50494dfd6d357420873a67f9ef9f783ba560b0f59a846378234c0a160b2
-EXPECTED_CHECKOUT_TOOLS=cb50e8c1378b46be696fbfe2d486634b27649c39617e77872300dd5e3c0e7c37
+EXPECTED_CHECKOUT_TOOLS=5651b186679465e5187a28034bd4aa7bc7518062765d1b63422e5ab5de70caea
 sh scripts/build.sh
 got_a=$(sha256sum assets/admin-spa/admin-spa.js | cut -d' ' -f1)
 got_c=$(sha256sum webmcp-bridge-checkout/dist/checkout-tools.iife.js | cut -d' ' -f1)
