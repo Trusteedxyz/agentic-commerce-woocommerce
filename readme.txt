@@ -4,7 +4,7 @@ Tags: ai, mcp, agentic-commerce, ai-agents, woocommerce
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.5.22
+Stable tag: 2.5.23
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -159,7 +159,7 @@ Privacy Policy: [https://trusteed.xyz/en/privacy](https://trusteed.xyz/en/privac
 
 == Source code ==
 
-The admin panel (`assets/admin-spa/`) and the checkout tools script (`assets/js/checkout-tools.iife.js`) are compiled and minified. The readable source of the admin panel (React/TypeScript) and of the checkout tools is published in the `sources/` folder of the public repository: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/tree/v2.5.22/sources
+The admin panel (`assets/admin-spa/`) and the checkout tools script (`assets/js/checkout-tools.iife.js`) are compiled and minified. The readable source of the admin panel (React/TypeScript) and of the checkout tools is published in the `sources/` folder of the public repository: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/tree/v2.5.23/sources
 
 To rebuild both files and check them against the expected SHA-256 hashes, install Node.js 22, run `corepack enable`, and from the `sources/` folder run:
 
@@ -172,6 +172,10 @@ To only build, without the check:
 == Changelog ==
 
 Full history of every version: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
+= 2.5.23 =
+* Fixed: The checkout tools for browser agents (get_checkout, update_checkout and complete_checkout, only active when "WebMCP checkout tools" is not Off) were not appearing in the list of tools of the checkout page. They now register with the signature of the WebMCP polyfill, carry their output schema, and wait up to 5 seconds for the WebMCP host to appear. If no host appears, one line is written to the browser console (it contains no store or buyer data).
+* Changed: The /llms.txt the plugin serves on your store is now the same text the PrestaShop module serves: a separate Credentials line (24-hour guest credential, or an OAuth 2.1 client-credentials token registered in advance, with a link to how to get one), a link to the purchase skill in the "Buy as an agent" section, and, when WebMCP tools are on for the store ("WebMCP checkout tools" not Off, or the WebMCP bridge plugin active), a "Browser agents (WebMCP)" section. The closing paragraph says a purchase made by driving the website carries no verifiable agent identity and no agent TrustReceipt.
 
 = 2.5.22 =
 * Added: The connection form now says, right above the "Connect my store" button, what is sent to Trusteed (your email and password, store URL and name, and WooCommerce version, to create or link your account) and links the Terms of Service and the Privacy Policy. The password is sent over HTTPS to sign in and is not stored in WordPress.
