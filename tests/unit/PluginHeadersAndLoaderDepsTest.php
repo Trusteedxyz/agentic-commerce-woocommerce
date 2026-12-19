@@ -63,7 +63,7 @@ final class PluginHeadersAndLoaderDepsTest extends TestCase
         $this->assertSame($this->header('Version'), $this->readmeField('Stable tag'));
     }
 
-    public function test_readme_install_via_directory_first_and_has_source_code_draft_section(): void
+    public function test_readme_install_via_directory_first_and_has_source_code_section(): void
     {
         $src = (string) file_get_contents(self::ROOT . '/readme.txt');
         $install = substr($src, (int) strpos($src, '== Installation =='), 900);
@@ -71,7 +71,9 @@ final class PluginHeadersAndLoaderDepsTest extends TestCase
         $this->assertStringContainsString('"Trusteed for WooCommerce"', $install);
         $this->assertLessThan(strpos($install, 'Upload Plugin'), strpos($install, 'search'));
         $this->assertStringContainsString('== Source code ==', $src);
-        $this->assertStringContainsString('draft: URL del fuente por completar tras B1', $src);
+        $this->assertStringNotContainsString('draft: URL', $src);
+        $this->assertStringContainsString('https://github.com/Trusteedxyz/agentic-commerce-woocommerce/tree/v2.5.22/sources', $src);
+        $this->assertStringContainsString('sh scripts/verify-build.sh', $src);
         $this->assertStringContainsString('only accepts restricted keys', $src);
         $this->assertStringContainsString('rk_', $src);
     }

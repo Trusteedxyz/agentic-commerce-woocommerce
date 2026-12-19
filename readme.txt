@@ -159,9 +159,15 @@ Privacy Policy: [https://trusteed.xyz/en/privacy](https://trusteed.xyz/en/privac
 
 == Source code ==
 
-draft: URL del fuente por completar tras B1
+The admin panel (`assets/admin-spa/`) and the checkout tools script (`assets/js/checkout-tools.iife.js`) are compiled and minified. The readable source of the admin panel (React/TypeScript) and of the checkout tools is published in the `sources/` folder of the public repository: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/tree/v2.5.22/sources
 
-The admin panel (`assets/admin-spa/`) and the checkout tools script (`assets/js/checkout-tools.iife.js`) are compiled and minified. Their human-readable source and build instructions will be linked here.
+To rebuild both files and check them against the expected SHA-256 hashes, install Node.js 22, run `corepack enable`, and from the `sources/` folder run:
+
+`sh scripts/verify-build.sh`
+
+To only build, without the check:
+
+`sh scripts/build.sh`
 
 == Changelog ==
 
@@ -177,7 +183,7 @@ Full history of every version: https://github.com/Trusteedxyz/agentic-commerce-w
 * Changed: Preparation for the WordPress.org directory: `wp_parse_url()` replaces `parse_url()`, globals in `uninstall.php` and the panel view are prefixed, "Tested up to" lives only in `readme.txt`, and the zip no longer includes `PRIVACY_POLICY.md` (its content is in `readme.txt`) and has the folder name `trusteed-for-woocommerce`.
 * Changed: The plugin keeps loading its bundled translations (`load_plugin_textdomain()`) until translate.wordpress.org has them; the translations will be uploaded to translate.wordpress.org once the plugin is approved. The Spanish (es_ES) translation now covers every string of the plugin's own screens and notices.
 * Changed: `readme.txt` "External services": now also declares the support report (the "?" button, sent only when you submit the form) and, grouped by purpose, the calls the admin panel makes from your browser to the Trusteed API, including the credentials you type when you connect a payment method by hand in the panel.
-* Changed: `readme.txt`: contributor `trusteedxyz`, installation from Plugins > Add New first, an "External services" sentence about restricted Stripe keys, and a "Source code" section (draft: URL del fuente por completar tras B1).
+* Changed: `readme.txt`: contributor `trusteedxyz`, installation from Plugins > Add New first, an "External services" sentence about restricted Stripe keys, and a "Source code" section that links the readable source and the build instructions.
 * Changed: The signed capabilities report to Trusteed now also says whether the «Catalog and score for browser agents» setting of the separate WebMCP bridge plugin is on (`networkToolsEnabled`; true only if that plugin is active and its setting is on, off by default) and carries the current UTC time (`sentAt`) inside the signed body. It is sent right away when you save the bridge settings and that state changes (it never breaks saving; if the API is slow, saving can take up to ~5 s longer; if sending fails it is retried on the first request after an hour-long wait), and, as before, once a day. If your store server's clock is off by more than 10 minutes, Trusteed does not turn that setting on until the time is corrected; turning it off always applies. The plugin does not change that setting.
 * Fixed: In the request that checks your rules, empty cart attributes would have been sent as `[]` where Trusteed expects `{}`. They are now sent as `{}`. This only matters when the cart attributes are empty.
 
