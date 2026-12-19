@@ -52,6 +52,18 @@ final class TranslationsEsEsCompleteTest extends TestCase
         $this->assertSame([], $missing, 'cadenas del código sin traducir al es_ES');
     }
 
+    public function test_privacy_p4b_is_in_pot_and_translated_in_po(): void
+    {
+        $id  = 'The store also sends Trusteed its store and installation identifiers';
+        $pot = self::entries(self::ROOT . '/languages/trusteed-for-woocommerce.pot');
+        $po  = self::entries(self::ROOT . '/languages/trusteed-for-woocommerce-es_ES.po');
+        $key = current(array_filter(array_keys($pot), static fn(string $k): bool => 0 === strpos($k, $id)));
+        $this->assertNotFalse($key, 'P4b falta en el .pot');
+        $this->assertStringContainsString('user ID', $key);
+        $this->assertNotSame('', trim($po[$key] ?? ''), 'P4b sin traducir en es_ES');
+        $this->assertStringContainsString('identificador numérico de usuario de WordPress', $po[$key]);
+    }
+
     public function test_placeholders_are_preserved_in_translations(): void
     {
         $po = self::entries(self::ROOT . '/languages/trusteed-for-woocommerce-es_ES.po');

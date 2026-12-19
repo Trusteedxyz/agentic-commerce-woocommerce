@@ -676,7 +676,11 @@ msgstr ""
 msgid "The store does not send customers' names, email addresses, phone numbers or street addresses. Trusteed also receives the public product catalog, the store's tax display settings, the address and title of its published Terms, Privacy and Returns pages, and the plugin version."
 msgstr ""
 
-#: includes/class-privacy-policy-content.php:50
+#: includes/class-privacy-policy-content.php:49
+msgid "The store also sends Trusteed its store and installation identifiers, the plugin version, which of its agent-related settings are switched on, and the time of that report; the pages it publishes as Terms, Privacy and Returns are sent with their last-modified date. When an order placed through an AI agent is completed, the agent identifier and the other Trusteed references stored on the order are included, and when the checks for an agent's checkout could not finish, Trusteed is told that agent's identifier and a reason code. If a request to your store carries an AI agent's signature, the request method, address and signature headers (never cookies) are sent to check it, unless you set that check to Off. When an administrator opens the Trusteed panel, that administrator's numeric WordPress user ID is sent to obtain a short-lived session token."
+msgstr ""
+
+#: includes/class-privacy-policy-content.php:51
 #, php-format
 msgid "Trusteed Terms of Service: %1$s. Trusteed Privacy Policy: %2$s."
 msgstr ""
