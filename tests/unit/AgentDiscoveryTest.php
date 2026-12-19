@@ -15,7 +15,7 @@ final class AgentDiscoveryTest extends TestCase
         $this->assertStringStartsWith('# Xurés Demo', $txt);
         $this->assertStringContainsString('MCP endpoint: https://trusteed.xyz/xures/mcp', $txt);
         $this->assertStringContainsString('create_cart', $txt);
-        $this->assertStringContainsString('it carries no agent TrustReceipt and, unless the agent signs its requests, no verifiable agent identity; the merchant may treat it as a human purchase.', $txt);
+        $this->assertStringContainsString('it carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.', $txt);
         $this->assertStringContainsString('says what this store asks of a checkout made through these tools.', $txt);
     }
 
@@ -44,9 +44,49 @@ final class AgentDiscoveryTest extends TestCase
             $this->assertStringContainsString($needle, $txt, $needle);
         }
         $this->assertStringContainsString('create_agent_credential (where the store accepts guest agent purchases)', $txt);
-        $this->assertStringContainsString('Where guest purchases are not accepted, checkout needs an OAuth 2.1 client-credentials token registered in advance for the agent operator.', $txt);
+        // La frase del OAuth ya no cierra Steps: vive en la linea Credentials.
+        $this->assertStringContainsString('then preview_checkout.' . "\n", $txt);
+        $this->assertStringNotContainsString('Where guest purchases are not accepted', $txt);
         $this->assertStringContainsString('A preview is a quote, not an order: the order is placed at complete_checkout.', $txt);
         $this->assertStringContainsString('may need the buyer\'s spending limit (payment mandate); without it the answer is guest_mandate_required. The mandate limits what the agent may spend; it does not show that the buyer agreed.', $txt);
+    }
+
+    public function test_llms_txt_has_the_credentials_line_and_the_purchase_skill_in_the_buy_section(): void
+    {
+        foreach (array(false, true) as $webmcp) {
+            $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://api.trusteed.xyz/xures/mcp/discovery', $webmcp);
+            $this->assertStringContainsString("- Credentials: a store on the platform's guest-checkout list issues a 24-hour guest credential with create_agent_credential, valid for that store only. Any other store needs an OAuth 2.1 client-credentials token registered in advance for the agent operator; how to get one: https://trusteed.xyz/auth.md. The sandbox key of the Trusteed demo store is for trying a whole purchase with simulated payments (no real money).", $txt);
+            $skill = "- Purchase skill (step-by-step guide to buying through Trusteed's tools, Agent Skills format): https://trusteed.xyz/skills/buy-on-trusteed/SKILL.md";
+            $this->assertStringContainsString($skill, $txt);
+            $this->assertGreaterThan(strpos($txt, '## Buy as an agent'), strpos($txt, $skill));
+            $this->assertLessThan(strpos($txt, '## Buying through the website'), strpos($txt, $skill));
+            $this->assertGreaterThan(strpos($txt, 'Steps:'), strpos($txt, 'Credentials:'));
+        }
+    }
+
+    public function test_llms_txt_without_webmcp_has_no_browser_section(): void
+    {
+        $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://trusteed.xyz/xures/mcp');
+        $this->assertStringContainsString('> Store connected to Trusteed. AI agents should buy through the MCP checkout tools, not by pressing the buttons of this website.', $txt);
+        $this->assertStringNotContainsString('WebMCP', $txt);
+        $this->assertStringContainsString('A purchase made by driving this website (its add-to-cart buttons or checkout form) bypasses the agent flow: it carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.', $txt);
+    }
+
+    public function test_llms_txt_with_webmcp_adds_the_browser_section_and_the_variant_sentences(): void
+    {
+        $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://trusteed.xyz/xures/mcp', true);
+        $this->assertStringContainsString('> Store connected to Trusteed. AI agents can buy through the MCP checkout tools or, inside a browser, through the WebMCP tools of this website.', $txt);
+        $this->assertStringContainsString("## Browser agents (WebMCP)\n\n- This website registers WebMCP tools in its pages for agents that run inside the browser. Use them rather than pressing buttons or filling forms by hand; the browser lists the tools each page offers.\n- Where the page offers checkout tools, complete_checkout does not place the order: it returns the checkout page, where the buyer reviews the order and confirms.\n- Outside a browser, or where the page offers no tools, buy through the MCP checkout tools above.\n\n## Buying through the website", $txt);
+        $this->assertStringContainsString('A purchase made by driving this website by hand (its add-to-cart buttons or checkout form) instead of through the tools above carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.', $txt);
+    }
+
+    public function test_webmcp_is_enabled_by_the_checkout_tools_setting(): void
+    {
+        update_option('trusteed_webmcp_checkout_tools', 'off');
+        $this->assertFalse(Trusteed_Agent_Discovery::webmcp_enabled());
+        update_option('trusteed_webmcp_checkout_tools', 'on');
+        $this->assertTrue(Trusteed_Agent_Discovery::webmcp_enabled());
+        update_option('trusteed_webmcp_checkout_tools', 'off');
     }
 
     public function test_llms_txt_omits_the_checkout_endpoint_when_it_cannot_be_derived(): void
