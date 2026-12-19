@@ -6,6 +6,12 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../includes/class-agent-discovery.php';
 
+if ( ! function_exists( 'get_bloginfo' ) ) {
+    function get_bloginfo( $show = '' ) {
+        return 'Xurés Demo';
+    }
+}
+
 final class AgentDiscoveryTest extends TestCase
 {
     public function test_llms_txt_points_to_the_mcp_and_warns_about_the_web_channel(): void
@@ -78,6 +84,44 @@ final class AgentDiscoveryTest extends TestCase
         $this->assertStringContainsString('> Store connected to Trusteed. AI agents can buy through the MCP checkout tools or, inside a browser, through the WebMCP tools of this website.', $txt);
         $this->assertStringContainsString("## Browser agents (WebMCP)\n\n- This website registers WebMCP tools in its pages for agents that run inside the browser. Use them rather than pressing buttons or filling forms by hand; the browser lists the tools each page offers.\n- Where the page offers checkout tools, complete_checkout does not place the order: it returns the checkout page, where the buyer reviews the order and confirms.\n- Outside a browser, or where the page offers no tools, buy through the MCP checkout tools above.\n\n## Buying through the website", $txt);
         $this->assertStringContainsString('A purchase made by driving this website by hand (its add-to-cart buttons or checkout form) instead of through the tools above carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.', $txt);
+    }
+
+    protected function tearDown(): void
+    {
+        update_option('trusteed_webmcp_checkout_tools', 'off');
+        update_option('agenticmcp_store_slug', '');
+        update_option('agenticmcp_mcp_endpoint', '');
+    }
+
+    public function test_webmcp_bridge_active_without_store_slug_is_not_enabled(): void
+    {
+        // El puente no pinta nada sin store_slug (agenticmcpstores-webmcp-bridge.php, enqueue): no se anuncian tools que no hay.
+        $this->assertFalse(Trusteed_Agent_Discovery::webmcp_enabled(fn() => array('store_slug' => '', 'api_key' => '')));
+        $this->assertFalse(Trusteed_Agent_Discovery::webmcp_enabled(fn() => array('store_slug' => '  ')));
+    }
+
+    public function test_webmcp_bridge_active_with_store_slug_is_enabled(): void
+    {
+        $this->assertTrue(Trusteed_Agent_Discovery::webmcp_enabled(fn() => array('store_slug' => 'xures')));
+    }
+
+    public function test_webmcp_checkout_tools_setting_enables_it_without_bridge_slug(): void
+    {
+        // class-webmcp-checkout.php::enqueue() no depende de ningun slug.
+        update_option('trusteed_webmcp_checkout_tools', 'on');
+        $this->assertTrue(Trusteed_Agent_Discovery::webmcp_enabled(fn() => array('store_slug' => '')));
+    }
+
+    public function test_the_served_llms_follows_the_webmcp_flag(): void
+    {
+        update_option('agenticmcp_store_slug', 'xures');
+        update_option('agenticmcp_mcp_endpoint', 'https://api.trusteed.xyz/xures/mcp/discovery');
+        $discovery = new Trusteed_Agent_Discovery();
+
+        $this->assertStringNotContainsString('WebMCP', $discovery->llms_body());
+
+        update_option('trusteed_webmcp_checkout_tools', 'on');
+        $this->assertStringContainsString('## Browser agents (WebMCP)', $discovery->llms_body());
     }
 
     public function test_webmcp_is_enabled_by_the_checkout_tools_setting(): void

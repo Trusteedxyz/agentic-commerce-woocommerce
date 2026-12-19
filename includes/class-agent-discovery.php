@@ -102,21 +102,33 @@ final class Trusteed_Agent_Discovery {
 		status_header( 200 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		header( 'X-Robots-Tag: noindex' );
-		echo self::build_llms_txt( (string) get_bloginfo( 'name' ), $endpoint, self::webmcp_enabled() ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo $this->llms_body(); // phpcs:ignore WordPress.Security.EscapeOutput
 		exit;
 	}
 
 	/**
-	 * ¿Sirve la tienda herramientas WebMCP en sus páginas? Herramientas de pago encendidas, o el
-	 * plugin del puente WebMCP cargado (mismo criterio que Trusteed_Capabilities_Reporter::bridge_active()).
+	 * ¿Sirve la tienda herramientas WebMCP en sus páginas? Herramientas de pago encendidas, o el plugin del
+	 * puente cargado Y configurado: sin `store_slug` el puente no pinta nada (agenticmcpstores-webmcp-bridge.php, enqueue).
 	 */
-	public static function webmcp_enabled(): bool {
+	public static function webmcp_enabled( ?callable $bridge_options = null ): bool {
 		$checkout = class_exists( 'Trusteed_Options' )
 			? Trusteed_Options::get_option( 'webmcp_checkout_tools', 'off' )
 			: get_option( 'trusteed_webmcp_checkout_tools', 'off' );
-		return 'on' === $checkout
-			|| defined( 'AGENTICMCP_WEBMCP_BRIDGE_OPT' )
-			|| function_exists( 'agenticmcp_webmcp_bridge_get_options' );
+		if ( 'on' === $checkout ) {
+			return true;
+		}
+		// $bridge_options solo lo pasan los tests: el plugin del puente es otro y definir su funcion contaminaria la suite.
+		$reader = $bridge_options ?? ( function_exists( 'agenticmcp_webmcp_bridge_get_options' ) ? 'agenticmcp_webmcp_bridge_get_options' : null );
+		if ( null === $reader ) {
+			return false;
+		}
+		$bridge = $reader();
+		return is_array( $bridge ) && '' !== trim( (string) ( $bridge['store_slug'] ?? '' ) );
+	}
+
+	/** Texto de /llms.txt de esta tienda (la ruta pública y los tests pasan por aquí). */
+	public function llms_body(): string {
+		return self::build_llms_txt( (string) get_bloginfo( 'name' ), $this->mcp_endpoint(), self::webmcp_enabled() );
 	}
 
 	/** Coincidencia exacta con la ruta propia (admite instalaciones en subdirectorio). */
