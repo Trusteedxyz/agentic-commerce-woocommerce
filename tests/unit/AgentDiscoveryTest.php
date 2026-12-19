@@ -83,7 +83,7 @@ final class AgentDiscoveryTest extends TestCase
         $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', 'https://trusteed.xyz/xures/mcp', true);
         $this->assertStringContainsString('> Store connected to Trusteed. AI agents can buy through the MCP checkout tools or, inside a browser, through the WebMCP tools of this website.', $txt);
         $this->assertStringContainsString("## Browser agents (WebMCP)\n\n- This website registers WebMCP tools in its pages for agents that run inside the browser. Use them rather than pressing buttons or filling forms by hand; the browser lists the tools each page offers.\n- Where the page offers checkout tools, complete_checkout does not place the order: it returns the checkout page, where the buyer reviews the order and confirms.\n- Outside a browser, or where the page offers no tools, buy through the MCP checkout tools above.\n\n## Buying through the website", $txt);
-        $this->assertStringContainsString('A purchase made by driving this website by hand (its add-to-cart buttons or checkout form) instead of through the tools above carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.', $txt);
+        $this->assertStringContainsString('Placing an order by hand carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.', $txt);
     }
 
     protected function tearDown(): void
@@ -131,6 +131,19 @@ final class AgentDiscoveryTest extends TestCase
         update_option('trusteed_webmcp_checkout_tools', 'on');
         $this->assertTrue(Trusteed_Agent_Discovery::webmcp_enabled());
         update_option('trusteed_webmcp_checkout_tools', 'off');
+    }
+
+    public function test_closing_paragraph_never_compares_with_the_tools_above(): void
+    {
+        foreach (array('https://trusteed.xyz/xures/mcp', 'https://api.trusteed.xyz/xures/mcp/discovery') as $endpoint) {
+            foreach (array(false, true) as $webmcp) {
+                $txt = Trusteed_Agent_Discovery::build_llms_txt('Xurés Demo', $endpoint, $webmcp);
+                $this->assertStringNotContainsString('instead of through the tools above', $txt);
+                $this->assertStringContainsString('carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.', $txt);
+            }
+        }
+        $with = Trusteed_Agent_Discovery::build_llms_txt('X', 'https://x/mcp', true);
+        $this->assertStringContainsString("\n\nPlacing an order by hand carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.\n", $with);
     }
 
     public function test_llms_txt_omits_the_checkout_endpoint_when_it_cannot_be_derived(): void

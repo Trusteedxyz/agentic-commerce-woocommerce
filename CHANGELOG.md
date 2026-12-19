@@ -12,7 +12,7 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 
 ### Changed
 
-- The /llms.txt the plugin serves on your store is now the same text the PrestaShop module serves: a separate Credentials line (24-hour guest credential, or an OAuth 2.1 client-credentials token registered in advance, with a link to how to get one), a link to the purchase skill in the "Buy as an agent" section, and, when WebMCP tools are on for the store ("WebMCP checkout tools" not Off, or the WebMCP bridge plugin active), a "Browser agents (WebMCP)" section. The closing paragraph says a purchase made by driving the website carries no verifiable agent identity and no agent TrustReceipt.
+- The /llms.txt the plugin serves on your store is now the same text the PrestaShop module serves: a separate Credentials line (24-hour guest credential, or an OAuth 2.1 client-credentials token registered in advance, with a link to how to get one), a link to the purchase skill in the "Buy as an agent" section, and, when WebMCP tools are on for the store ("WebMCP checkout tools" not Off, or the WebMCP bridge plugin active), a "Browser agents (WebMCP)" section. With WebMCP on, the closing paragraph says that placing an order by hand carries no verifiable agent identity and no agent TrustReceipt.
 - The readable source of the checkout tools (`sources/`) and the expected hashes in `sources/BUILD.md` and `sources/scripts/verify-build.sh` match the new script.
 
 ## [2.5.22] - 2026-12-19
