@@ -24,7 +24,7 @@ Before installing, make sure your site meets these requirements:
 
 | Requirement     | Minimum Version                  |
 | --------------- | -------------------------------- |
-| WordPress       | 6.0 or later (tested up to 7.0)  |
+| WordPress       | 6.6 or later (tested up to 7.2)  |
 | WooCommerce     | 8.0 or later (tested up to 11.0) |
 | PHP             | 8.1 or later                     |
 | SSL Certificate | Required (HTTPS must be enabled) |
