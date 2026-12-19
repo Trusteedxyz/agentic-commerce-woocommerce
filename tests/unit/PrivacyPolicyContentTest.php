@@ -70,6 +70,10 @@ final class PrivacyPolicyContentTest extends TestCase
         }
         // Lo que NO se envía (readme «External services»).
         $this->assertStringContainsString("names, email addresses, phone numbers or street addresses", $c);
+        // P4b: datos técnicos de instalación, fecha de las páginas legales, user ID del panel, firma de agentes.
+        foreach (['last-modified', 'user ID', 'signature', 'installation identifiers', 'reason code', 'never cookies'] as $must) {
+            $this->assertStringContainsString($must, $c);
+        }
         $this->assertDoesNotMatchRegularExpression('/\b(sales|revenue|price[sd]? (plan|tier))\b/i', $c);
     }
 
