@@ -123,7 +123,8 @@ final class Trusteed_Agent_Discovery {
 			return false;
 		}
 		$bridge = $reader();
-		return is_array( $bridge ) && '' !== trim( (string) ( $bridge['store_slug'] ?? '' ) );
+		// Mismo criterio que el puente (empty() sobre el slug): «0» cuenta como vacio.
+		return is_array( $bridge ) && ! empty( trim( (string) ( $bridge['store_slug'] ?? '' ) ) );
 	}
 
 	/** Texto de /llms.txt de esta tienda (la ruta pública y los tests pasan por aquí). */
@@ -191,7 +192,7 @@ final class Trusteed_Agent_Discovery {
 					'## Buying through the website',
 					'',
 					$webmcp
-						? 'Placing an order by hand carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.'
+						? 'Placing an order by hand carries no verifiable agent identity and no agent TrustReceipt.'
 						: 'A purchase made by driving this website (its add-to-cart buttons or checkout form) bypasses the agent flow: it carries no verifiable agent identity and no agent TrustReceipt, and the merchant may treat it as a human purchase.',
 					'',
 				)

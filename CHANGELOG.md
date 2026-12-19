@@ -8,11 +8,11 @@ Dates are the release date where a GitHub release exists; otherwise the date the
 
 ### Fixed
 
-- The checkout tools for browser agents (get_checkout, update_checkout and complete_checkout, only active when "WebMCP checkout tools" is not Off) were not appearing in the list of tools of the checkout page. They now register with the signature of the WebMCP polyfill, carry their output schema, and wait up to 5 seconds for the WebMCP host to appear. If no host appears, one line is written to the browser console (it contains no store or buyer data).
+- The checkout tools for browser agents (get_checkout, update_checkout and complete_checkout, only active when "WebMCP checkout tools" is On) were not appearing in the list of tools of the checkout page. They now register with the signature of the WebMCP polyfill, carry their output schema, and wait up to 5 seconds for the WebMCP host to appear. If no host appears, one line is written to the browser console (it contains no store or buyer data).
 
 ### Changed
 
-- The /llms.txt the plugin serves on your store is now the same text the PrestaShop module serves: a separate Credentials line (24-hour guest credential, or an OAuth 2.1 client-credentials token registered in advance, with a link to how to get one), a link to the purchase skill in the "Buy as an agent" section, and, when WebMCP tools are on for the store ("WebMCP checkout tools" not Off, or the WebMCP bridge plugin active), a "Browser agents (WebMCP)" section. With WebMCP on, the closing paragraph says that placing an order by hand carries no verifiable agent identity and no agent TrustReceipt.
+- The /llms.txt the plugin serves on your store is now the same text the PrestaShop module serves: a separate Credentials line (24-hour guest credential, or an OAuth 2.1 client-credentials token registered in advance, with a link to how to get one), a link to the purchase skill in the "Buy as an agent" section, and, when WebMCP tools are on for the store ("WebMCP checkout tools" On, or the WebMCP bridge plugin active and configured with a store slug), a "Browser agents (WebMCP)" section. With WebMCP on, the closing paragraph says that placing an order by hand carries no verifiable agent identity and no agent TrustReceipt.
 - The readable source of the checkout tools (`sources/`) and the expected hashes in `sources/BUILD.md` and `sources/scripts/verify-build.sh` match the new script.
 
 ## [2.5.22] - 2026-12-19
