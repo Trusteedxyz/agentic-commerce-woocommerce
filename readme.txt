@@ -2,9 +2,9 @@
 Contributors: trusteedxyz
 Tags: ai, mcp, agentic-commerce, ai-agents, woocommerce
 Requires at least: 6.6
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.5.21
+Stable tag: 2.5.22
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -166,6 +166,20 @@ The admin panel (`assets/admin-spa/`) and the checkout tools script (`assets/js/
 == Changelog ==
 
 Full history of every version: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/blob/main/CHANGELOG.md
+
+= 2.5.22 =
+* Added: The connection form now says, right above the "Connect my store" button, what is sent to Trusteed (your email and password, store URL and name, and WooCommerce version, to create or link your account) and links the Terms of Service and the Privacy Policy. The password is sent over HTTPS to sign in and is not stored in WordPress.
+* Added: The plugin adds a suggested text to WordPress's privacy guide (Settings > Privacy) describing what the store sends to Trusteed once connected.
+* Added: Stripe sync can now be switched off from the plugin: a new DELETE on the `trusteed/v1/stripe-sync` route (same permissions as before) removes the opt-in, and after that a change in the Stripe settings no longer sends the key again. As with PayPal, it does not call Trusteed; revoke the key in Stripe to stop it for good.
+* Removed: Removed the plan-notification REST route; nothing in the plugin used it.
+* Changed: Stripe sync now accepts only restricted keys (`rk_`). A full secret key (`sk_`) is no longer read or sent; the status then reports `rejected_reason: secret_key_not_allowed` and `available: false`, never the key. If you used an `sk_` key, create a restricted key with only "PaymentIntents: Write" and set it in the WooCommerce Stripe plugin. The key is still read, only on your server, to confirm payments when "Agent orders" is on: that check accepts `sk_` and `rk_` keys and the key is never sent to Trusteed.
+* Changed: Requires WordPress 6.6 or newer (the admin panel will use the React libraries that WordPress itself provides) and declares WooCommerce as a required plugin (`Requires Plugins`). The panel script now lists `react`, `react-dom`, `react-jsx-runtime` and `wp-i18n` as dependencies.
+* Changed: Preparation for the WordPress.org directory: `wp_parse_url()` replaces `parse_url()`, globals in `uninstall.php` and the panel view are prefixed, "Tested up to" lives only in `readme.txt`, and the zip no longer includes `PRIVACY_POLICY.md` (its content is in `readme.txt`) and has the folder name `trusteed-for-woocommerce`.
+* Changed: The plugin keeps loading its bundled translations (`load_plugin_textdomain()`) until translate.wordpress.org has them; the translations will be uploaded to translate.wordpress.org once the plugin is approved. The Spanish (es_ES) translation now covers every string of the plugin's own screens and notices.
+* Changed: `readme.txt` "External services": now also declares the support report (the "?" button, sent only when you submit the form) and, grouped by purpose, the calls the admin panel makes from your browser to the Trusteed API, including the credentials you type when you connect a payment method by hand in the panel.
+* Changed: `readme.txt`: contributor `trusteedxyz`, installation from Plugins > Add New first, an "External services" sentence about restricted Stripe keys, and a "Source code" section (draft: URL del fuente por completar tras B1).
+* Changed: The signed capabilities report to Trusteed now also says whether the «Catalog and score for browser agents» setting of the separate WebMCP bridge plugin is on (`networkToolsEnabled`; true only if that plugin is active and its setting is on, off by default) and carries the current UTC time (`sentAt`) inside the signed body. It is sent right away when you save the bridge settings and that state changes (it never breaks saving; if the API is slow, saving can take up to ~5 s longer; if sending fails it is retried on the first request after an hour-long wait), and, as before, once a day. If your store server's clock is off by more than 10 minutes, Trusteed ignores that setting's state until the time is corrected (the report is accepted but the setting does not apply). The plugin does not change that setting. Draft text, pending approval.
+* Fixed: In the request that checks your rules, empty cart attributes would have been sent as `[]` where Trusteed expects `{}`. They are now sent as `{}`. This only matters when the cart attributes are empty.
 
 = 2.5.21 =
 * Changed: Trusteed panel: clearer wording and less jargon in the screens and in the descriptions of your rules. Where the panel talks about receipts, it now says that a receipt is issued when the purchase goes through the Trusteed checkout with protection turned on, and that payments an agent settles itself through Trusteed (x402 and ACP) are in testing, with no real money.

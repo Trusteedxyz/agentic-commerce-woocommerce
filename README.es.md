@@ -33,7 +33,7 @@ Trusteed nunca tiene tu dinero y nunca ve números de tarjeta: los pagos van a t
 
 | Componente | Versión |
 |------------|---------|
-| WordPress | 6.0 o superior (probado hasta 7.0) |
+| WordPress | 6.0 o superior (probado hasta 7.2) |
 | WooCommerce | 8.0 o superior (probado hasta 11.0) |
 | PHP | 8.1 o superior |
 

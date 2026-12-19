@@ -35,7 +35,7 @@ Trusteed never holds your money and never sees card numbers: payments go to your
 
 | Component | Version |
 |-----------|---------|
-| WordPress | 6.0 or newer (tested up to 7.0) |
+| WordPress | 6.0 or newer (tested up to 7.2) |
 | WooCommerce | 8.0 or newer (tested up to 11.0) |
 | PHP | 8.1 or newer |
 

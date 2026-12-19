@@ -33,7 +33,7 @@ Trusteed hält nie Ihr Geld und sieht nie Kartennummern: Zahlungen gehen über I
 
 | Komponente | Version |
 |------------|---------|
-| WordPress | 6.0 oder neuer (getestet bis 7.0) |
+| WordPress | 6.0 oder neuer (getestet bis 7.2) |
 | WooCommerce | 8.0 oder neuer (getestet bis 11.0) |
 | PHP | 8.1 oder neuer |
 

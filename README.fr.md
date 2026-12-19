@@ -33,7 +33,7 @@ Trusteed ne détient jamais votre argent et ne voit jamais de numéro de carte :
 
 | Composant | Version |
 |-----------|---------|
-| WordPress | 6.0 ou plus récent (testé jusqu'à 7.0) |
+| WordPress | 6.0 ou plus récent (testé jusqu'à 7.2) |
 | WooCommerce | 8.0 ou plus récent (testé jusqu'à 11.0) |
 | PHP | 8.1 ou plus récent |
 
