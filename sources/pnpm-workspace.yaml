@@ -1,0 +1,4 @@
+packages:
+  - "admin-spa"
+  - "merchant-contracts"
+  - "webmcp-bridge-checkout"

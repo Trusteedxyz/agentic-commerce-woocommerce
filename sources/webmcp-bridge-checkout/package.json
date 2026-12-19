@@ -1,0 +1,14 @@
+{
+  "name": "@trusteed/checkout-tools-build",
+  "private": true,
+  "version": "0.3.6",
+  "type": "module",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "node scripts/build-checkout.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}

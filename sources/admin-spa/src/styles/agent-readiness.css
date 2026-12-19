@@ -1,0 +1,345 @@
+/*
+ * Estilos del panel «¿me encuentran los agentes?».
+ *
+ * POR QUÉ EXISTE ESTE FICHERO. El panel se publicó sin ninguna hoja de estilos:
+ * `index.css` son tres directivas de Tailwind y los componentes casi no usan
+ * clases, así que el build no emitía CSS y la página salía como texto corrido
+ * sin jerarquía. Se veía igual de plano en las cuatro plataformas.
+ *
+ * TODO VA ACOTADO a `.amcp-agent-readiness`. Un solo bundle se monta dentro de
+ * cuatro back offices con su propio CSS (WordPress, PrestaShop, Magento, Odoo);
+ * un selector suelto se filtraría al panel del anfitrión y rompería páginas que
+ * no son nuestras. Ninguna regla de aquí toca `body`, `html` ni etiquetas
+ * globales.
+ *
+ * Tampoco se intenta parecer nativo en los cuatro: con un único bundle eso
+ * exigiría cuatro temas. Se busca lo contrario — una superficie propia, sobria
+ * y reconocible, que conviva sin pelearse.
+ */
+
+.amcp-agent-readiness {
+  /* Tokens locales: cambiar aquí cambia el panel entero. */
+  --ar-texto: #1f2328;
+  --ar-suave: #57606a;
+  --ar-borde: #d8dee4;
+  --ar-fondo: #ffffff;
+  --ar-lienzo: #f6f8fa;
+  --ar-acento: #2c5fd8;
+  --ar-mal: #b3261e;
+  --ar-bien: #1a7f37;
+  --ar-duda: #8a6d00;
+  --ar-radio: 10px;
+
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0;
+  padding: 4px 0 32px;
+  color: var(--ar-texto);
+  font-size: 14px;
+  line-height: 1.55;
+  /* Sin `font-family` propia: se hereda la del back office, que es lo único
+     que sí conviene compartir con el anfitrión. */
+}
+
+.amcp-agent-readiness *,
+.amcp-agent-readiness *::before,
+.amcp-agent-readiness *::after {
+  box-sizing: inherit;
+}
+
+/* ── Cabecera ───────────────────────────────────────────────────────────── */
+
+.amcp-agent-readiness > header {
+  padding: 0 0 4px;
+}
+
+.amcp-agent-readiness h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 650;
+  color: var(--ar-texto);
+}
+
+.amcp-agent-readiness > header p {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--ar-suave);
+}
+
+/* ── Selector de ventana ────────────────────────────────────────────────── */
+
+.amcp-agent-readiness [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 4px;
+}
+
+.amcp-agent-readiness [role="group"] button {
+  appearance: none;
+  cursor: pointer;
+  padding: 6px 14px;
+  border: 1px solid var(--ar-borde);
+  border-radius: 999px;
+  background: var(--ar-fondo);
+  color: var(--ar-suave);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.amcp-agent-readiness [role="group"] button:hover {
+  border-color: var(--ar-acento);
+  color: var(--ar-acento);
+}
+
+/* El estado activo se lee de `aria-pressed`, no de una clase: si un día el
+   atributo se rompe, el fallo se ve — y es el mismo dato que usa un lector de
+   pantalla, así que no pueden divergir. */
+.amcp-agent-readiness [role="group"] button[aria-pressed="true"] {
+  background: var(--ar-acento);
+  border-color: var(--ar-acento);
+  color: #fff;
+  font-weight: 600;
+}
+
+.amcp-agent-readiness [role="group"] button:focus-visible {
+  outline: 2px solid var(--ar-acento);
+  outline-offset: 2px;
+}
+
+/* ── Aviso de error ─────────────────────────────────────────────────────── */
+
+.amcp-agent-readiness [role="alert"] {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border: 1px solid #f0c6c2;
+  border-left: 3px solid var(--ar-mal);
+  border-radius: var(--ar-radio);
+  background: #fdf3f2;
+  color: var(--ar-mal);
+}
+
+/* ── Secciones y encabezados ────────────────────────────────────────────── */
+
+.amcp-agent-readiness section {
+  margin-top: 28px;
+}
+
+.amcp-agent-readiness h2 {
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ar-borde);
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ar-texto);
+}
+
+.amcp-agent-readiness h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ar-texto);
+}
+
+/* ── Las tres columnas ──────────────────────────────────────────────────── */
+
+/* Las tres vistas van APILADAS, cada una a ancho completo y en su propia
+   tarjeta. Antes iban una al lado de otra (para no invitar a promediarlas),
+   pero dentro de un back office con menú lateral cada columna se quedaba en
+   unos 380 px: la lista de comprobaciones se volvía una tira de texto y la
+   tabla de acciones (siete columnas) se salía de su tarjeta. Que no se
+   promedien lo garantiza que cada tarjeta tenga su título y ningún número
+   común, no la disposición. */
+.amcp-agent-readiness section[aria-labelledby="ar-columnas"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.amcp-agent-readiness section[aria-labelledby="ar-columnas"] > h2 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.amcp-agent-readiness article {
+  padding: 16px;
+  border: 1px solid var(--ar-borde);
+  border-radius: var(--ar-radio);
+  background: var(--ar-fondo);
+  min-width: 0;
+}
+
+.amcp-agent-readiness article > p {
+  margin: 0 0 10px;
+  color: var(--ar-suave);
+}
+
+/* ── Listas ─────────────────────────────────────────────────────────────── */
+
+.amcp-agent-readiness ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amcp-agent-readiness li {
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--ar-borde);
+}
+
+.amcp-agent-readiness li:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.amcp-agent-readiness li small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ar-suave);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.amcp-agent-readiness em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* ── Resultado de cada sonda ────────────────────────────────────────────── */
+
+/* El color va sobre `data-outcome`, que es el dato que emite el motor. Pintar
+   por clase obligaría a mantener una traducción a mano entre el veredicto y su
+   color, que es justo donde estas cosas se desincronizan. */
+.amcp-agent-readiness li[data-outcome] {
+  padding-left: 11px;
+  border-left: 3px solid transparent;
+}
+
+.amcp-agent-readiness li[data-outcome="incoherent"] {
+  border-left-color: var(--ar-mal);
+}
+
+.amcp-agent-readiness li[data-outcome="coherent"] {
+  border-left-color: var(--ar-bien);
+}
+
+/* «Sin comprobar» NO se pinta de rojo ni de verde: no es un suspenso ni un
+   aprobado, y darle cualquiera de los dos colores sería mentir con la paleta. */
+.amcp-agent-readiness li[data-outcome="not_evaluated"] {
+  border-left-color: var(--ar-borde);
+  color: var(--ar-suave);
+}
+
+.amcp-agent-readiness li[data-outcome] > strong:first-child {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.amcp-agent-readiness li[data-outcome="incoherent"] > strong:first-child {
+  color: var(--ar-mal);
+}
+
+.amcp-agent-readiness li[data-outcome="coherent"] > strong:first-child {
+  color: var(--ar-bien);
+}
+
+.amcp-agent-readiness li[data-outcome="not_evaluated"] > strong:first-child {
+  color: var(--ar-duda);
+}
+
+/* ── Tablas ─────────────────────────────────────────────────────────────── */
+
+.amcp-agent-readiness table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.amcp-agent-readiness th,
+.amcp-agent-readiness td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--ar-borde);
+  vertical-align: top;
+}
+
+.amcp-agent-readiness th {
+  color: var(--ar-suave);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.amcp-agent-readiness tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ── Embudo ─────────────────────────────────────────────────────────────── */
+
+.amcp-agent-readiness .amcp-funnel {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--ar-radio);
+  background: var(--ar-lienzo);
+}
+
+.amcp-agent-readiness .amcp-funnel > p {
+  margin: 0 0 8px;
+  color: var(--ar-suave);
+  font-size: 12.5px;
+}
+
+/* ── Enlaces ────────────────────────────────────────────────────────────── */
+
+.amcp-agent-readiness a {
+  color: var(--ar-acento);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+}
+
+/* ── Remediación (Findings) ─────────────────────────────────────────────── */
+
+/* Texto de qué hacer, en subrayado suave — mismo tono que el resto de las
+   notas de apoyo (`small`), pero es su propia línea, no un `small` anidado. */
+.amcp-agent-readiness .amcp-remediation {
+  margin: 6px 0 0 !important;
+  color: var(--ar-suave);
+  font-size: 12.5px;
+}
+
+/* El enlace interno navega sin recarga (`TrusteedEmbed.navigateSection`), así
+   que es un `<button>`, no un `<a href>` — pero tiene que LEERSE como el
+   mismo enlace que el externo, mismo color y subrayado, cero pinta de botón. */
+.amcp-agent-readiness .amcp-link-button {
+  appearance: none;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: inherit;
+  color: var(--ar-acento);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ── Tablas anchas ──────────────────────────────────────────────────────── */
+
+/* Una tabla nunca empuja la tarjeta: si no cabe, se desplaza dentro de su
+   propio marco. */
+.amcp-agent-readiness .amcp-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
