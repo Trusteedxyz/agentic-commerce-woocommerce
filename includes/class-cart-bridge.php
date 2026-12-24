@@ -123,7 +123,7 @@ class Trusteed_Cart_Bridge {
 
 	/**
 	 * Marca de origen: todo carrito que crea este endpoint lo pide nuestro MCP
-	 * (auditoría spec-048 2026-09-27, A8). Con ella, un agente sin DID ni token
+	 * Con ella, un agente sin DID ni token
 	 * es un agente anónimo y no un humano. Es un parámetro de URL: quien tenga el
 	 * enlace puede quitarla (queda como cualquier navegante sin marca) o añadirla
 	 * a mano, y entonces sólo se le trata con MÁS rigor (como agente), nunca con
@@ -136,7 +136,7 @@ class Trusteed_Cart_Bridge {
 
 	/**
 	 * Clave de sesión WC donde se guarda la marca de origen ('1') entre la carga
-	 * del checkout y su envío. Se borra tras cada evaluación.
+	 * del checkout y su envío. Un ALLOW limpio la borra; un rechazo (BLOCK o aprobación R043) la deja.
 	 *
 	 * @since 2.3.6
 	 * @var string

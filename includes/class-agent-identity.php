@@ -1,7 +1,7 @@
 <?php
 /**
  * Identidad del agente: qué señal es sólo una declaración y cuál la prueba
- * (Task 5b del plan 04 de reglas de checkout; mismo criterio que Magento 1.3.5).
+ * (mismo criterio que Magento 1.3.5).
  *
  * Modelo de amenaza. El DID de `?trusteed_agent_id=` lo puede escribir
  * cualquiera, igual que el cuerpo de la Store API o el `$_POST` del checkout
@@ -16,7 +16,7 @@
  * - Token válido de OTRO agente que el declarado ⇒ token inválido; no se
  *   consume su jti.
  * - Sin DID declarado + token válido ⇒ el DID del token.
- * - Task 16 (revisión de seguridad): al servidor sólo viaja como `agentId` el
+ * - Al servidor sólo viaja como `agentId` el
  *   DID que prueba un token VÁLIDO. Un DID sólo declarado (sin token, con un
  *   token INDETERMINATE, inválido o de otro agente) viaja como agente ANÓNIMO
  *   (`agentId: null`, `endpointClass: agentic_endpoint`): el historial del
@@ -120,7 +120,7 @@ final class Trusteed_Agent_Identity {
 	 * AgentIdentityResolver::bindToken de Magento).
 	 *
 	 * `did` es SÓLO la identidad que prueba un token VÁLIDO ('' en cualquier
-	 * otro caso, Task 16): nunca el DID declarado sin prueba.
+	 * Otro caso): nunca el DID declarado sin prueba.
 	 *
 	 * @param string $declared_did DID declarado ('' si no hay).
 	 * @param string $token_state  Trusteed_Token_State::* del verificador.
@@ -147,7 +147,7 @@ final class Trusteed_Agent_Identity {
  * plugin tras verificar el token. Quien tenga claves REST podía así colgarle a
  * un pedido el DID de otro agente (R023). Este filtro devuelve esas claves al
  * valor que el pedido tenía guardado (o las quita si no lo tenía). No evalúa
- * reglas: ese camino sigue siendo de WC-AgenticTools.
+ * reglas.
  *
  * @since 2.3.6
  */
@@ -158,7 +158,7 @@ final class Trusteed_Rest_Order_Meta_Guard {
 	 * más `_trusteed_agent_id`, que nadie escribe en este árbol pero que el
 	 * emisor de fallos de checkout de WC-AgenticTools lee como DID de reserva.
 	 */
-	const PROTECTED_KEYS = array( '_trusteed_agent_did', '_trusteed_agent_status', '_trusteed_eval_at', '_trusteed_agent_id' );
+	const PROTECTED_KEYS = array( '_trusteed_agent_did', '_trusteed_agent_status', '_trusteed_eval_at', '_trusteed_agent_id', '_trusteed_eval_fingerprint', '_trusteed_eval_agentic', '_trusteed_eval_order', '_trusteed_eval_scope' );
 
 	/** Filtro de WooCommerce que corre después de aplicar `meta_data` al pedido. */
 	const HOOK = 'woocommerce_rest_pre_insert_shop_order_object';

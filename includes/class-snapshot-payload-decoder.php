@@ -1,7 +1,6 @@
 <?php
 /**
- * Signed rule-snapshot payload — decoding AFTER the signature verified
- * (plan 04, Task 24).
+ * Signed rule-snapshot payload — decoding AFTER the signature verified.
  *
  * The rules service compresses with raw DEFLATE (RFC 1951) every snapshot
  * whose JSON exceeds 50 KB and marks it `zip: "DEF"` in the protected header.
@@ -90,14 +89,14 @@ final class Trusteed_Snapshot_Payload_Decoder {
 		if ( '' === $bytes || ! function_exists( 'inflate_init' ) ) {
 			return array( self::INFLATE_FAILED, null );
 		}
-		$ctx = @inflate_init( ZLIB_ENCODING_RAW ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$ctx = @inflate_init( ZLIB_ENCODING_RAW ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a bad stream makes zlib emit a warning; the false return is handled right below and the snapshot is treated as unreadable.
 		if ( false === $ctx ) {
 			return array( self::INFLATE_FAILED, null );
 		}
 		$out = '';
 		$len = strlen( $bytes );
 		for ( $off = 0; $off < $len; $off += self::INPUT_CHUNK_BYTES ) {
-			$chunk = @inflate_add( $ctx, substr( $bytes, $off, self::INPUT_CHUNK_BYTES ), ZLIB_SYNC_FLUSH ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			$chunk = @inflate_add( $ctx, substr( $bytes, $off, self::INPUT_CHUNK_BYTES ), ZLIB_SYNC_FLUSH ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- corrupt or hostile data makes zlib emit a warning; the false return is handled right below.
 			if ( false === $chunk ) {
 				return array( self::INFLATE_FAILED, null );
 			}

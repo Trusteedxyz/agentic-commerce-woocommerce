@@ -109,17 +109,17 @@ final class BrowserAgentSignatureTest extends TestCase
         $GLOBALS['__amcp_wp_remote_post_response'] = null;
         Stub_Captured_Hooks_Registry::$hooks = [];
         $_POST = [];
-        foreach (['HTTP_COOKIE', 'HTTP_AUTHORIZATION', 'HTTP_PROXY_AUTHORIZATION', 'HTTP_X_WP_NONCE', 'HTTP_SIGNATURE', 'HTTP_SIGNATURE_INPUT', 'HTTP_SIGNATURE_AGENT', 'HTTP_CONTENT_DIGEST', 'HTTP_X_CUSTOM', 'HTTP_HOST', 'REQUEST_URI', 'REQUEST_METHOD', 'HTTPS'] as $k) {
+        foreach (['HTTP_COOKIE', 'HTTP_AUTHORIZATION', 'HTTP_PROXY_AUTHORIZATION', 'HTTP_X_WP_NONCE', 'HTTP_SIGNATURE', 'HTTP_SIGNATURE_INPUT', 'HTTP_SIGNATURE_AGENT', 'HTTP_CONTENT_DIGEST', 'HTTP_CONTENT_TYPE', 'HTTP_HOST', 'REQUEST_URI', 'REQUEST_METHOD', 'HTTPS'] as $k) {
             unset($_SERVER[$k]);
         }
     }
 
     private function sign_request(): void
     {
-        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@method" "@authority" "x-custom");created=1;keyid="k1";tag="web-bot-auth"';
+        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@method" "@authority" "@path" "content-type");created=1;keyid="k1";tag="web-bot-auth"';
         $_SERVER['HTTP_SIGNATURE']       = 'sig1=:YWJj:';
         $_SERVER['HTTP_SIGNATURE_AGENT'] = '"https://agent.example"';
-        $_SERVER['HTTP_X_CUSTOM']        = 'covered';
+        $_SERVER['HTTP_CONTENT_TYPE']        = 'text/plain';
     }
 
     private function api_says(string $status, string $provider = 'openai', string $key = 'key-123'): void
@@ -189,7 +189,7 @@ final class BrowserAgentSignatureTest extends TestCase
         self::assertSame('merchant-1', $body['merchant_id']);
         self::assertSame('POST', $body['method']);
         self::assertSame('https://shop.example.com/wp-json/wc/store/v1/checkout', $body['url']);
-        self::assertSame('covered', $body['headers']['x-custom']);
+        self::assertSame('text/plain', $body['headers']['content-type']);
         self::assertSame('shop.example.com', $body['headers']['host']);
         self::assertSame('"https://agent.example"', $body['headers']['signature-agent']);
     }
@@ -263,7 +263,7 @@ final class BrowserAgentSignatureTest extends TestCase
         $_SERVER['REQUEST_URI'] = '/wp-json/wc/store/v1/checkout?a=1';
         $this->run_eval('observe');
         $body = json_decode($GLOBALS['__amcp_wp_remote_post_last_args']['body'], true);
-        self::assertSame('https://shop.example.com/wp-json/wc/store/v1/checkout?a=1', $body['url']);
+        self::assertSame('https://shop.example.com/wp-json/wc/store/v1/checkout', $body['url'], 'la firma no cubre la query: solo la ruta');
         self::assertSame('shop.example.com', $body['headers']['host']);
     }
 
@@ -274,47 +274,26 @@ final class BrowserAgentSignatureTest extends TestCase
         $_SERVER['REQUEST_URI'] = '//evil.example/x?y=1';
         $this->run_eval('observe');
         $body = json_decode($GLOBALS['__amcp_wp_remote_post_last_args']['body'], true);
-        self::assertSame('https://shop.example.com/x?y=1', $body['url']);
+        self::assertSame('https://shop.example.com/x', $body['url']);
     }
 
-    public function test_cookie_authorization_and_nonce_are_never_forwarded_even_if_covered(): void
+    public function test_a_signature_that_covers_credentials_sends_nothing_and_stays_unverified(): void
     {
-        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@authority" "cookie" "authorization" "proxy-authorization" "x-wp-nonce" "x-custom");keyid="k1"';
+        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@authority" "cookie" "authorization" "proxy-authorization" "x-wp-nonce" "x-trusteed-nonce");keyid="k1"';
         $_SERVER['HTTP_SIGNATURE']       = 'sig1=:YWJj:';
         $_SERVER['HTTP_SIGNATURE_AGENT'] = '"https://agent.example"';
-        $_SERVER['HTTP_X_CUSTOM']        = 'covered';
         $_SERVER['HTTP_COOKIE']          = 'wordpress_logged_in=secret';
         $_SERVER['HTTP_AUTHORIZATION']   = 'Bearer secret';
-        $_SERVER['HTTP_PROXY_AUTHORIZATION'] = 'Basic secret';
-        $_SERVER['HTTP_X_WP_NONCE']      = 'nonce';
         $this->api_says('verified');
-        $this->run_eval('observe');
-        $raw = $GLOBALS['__amcp_wp_remote_post_last_args']['body'];
-        $headers = json_decode($raw, true)['headers'];
-        foreach (['cookie', 'authorization', 'proxy-authorization', 'x-wp-nonce'] as $h) {
-            self::assertArrayNotHasKey($h, $headers);
-        }
-        self::assertStringNotContainsString('secret', $raw);
-        self::assertSame('covered', $headers['x-custom']);
-    }
-
-    public function test_our_own_csrf_header_is_never_forwarded(): void
-    {
-        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@authority" "x-trusteed-nonce" "x-custom");keyid="k1"';
-        $_SERVER['HTTP_SIGNATURE']       = 'sig1=:YWJj:';
-        $_SERVER['HTTP_SIGNATURE_AGENT'] = '"https://agent.example"';
-        $_SERVER['HTTP_X_CUSTOM']        = 'covered';
-        $_SERVER['HTTP_X_TRUSTEED_NONCE'] = 'good-nonce';
-        $this->api_says('verified');
-        $this->run_eval('observe');
-        $headers = json_decode($GLOBALS['__amcp_wp_remote_post_last_args']['body'], true)['headers'];
-        self::assertArrayNotHasKey('x-trusteed-nonce', $headers);
-        self::assertSame('covered', $headers['x-custom']);
+        $this->run_eval('enforce');
+        self::assertSame(0, $GLOBALS['__amcp_wp_remote_post_calls'], 'no se llama a la API');
+        self::assertArrayNotHasKey('endpointClass', $this->client->last_payload, 'sigue como una persona');
+        self::assertSame('unverified', json_decode($this->enforcer->browser_signature_meta(), true)['status']);
     }
 
     public function test_verified_without_authority_or_target_uri_covered_is_not_verified(): void
     {
-        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@method" "x-custom");keyid="k1"';
+        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@method" "content-type");keyid="k1"';
         $_SERVER['HTTP_SIGNATURE']       = 'sig1=:YWJj:';
         $_SERVER['HTTP_SIGNATURE_AGENT'] = '"https://agent.example"';
         $this->api_says('verified');

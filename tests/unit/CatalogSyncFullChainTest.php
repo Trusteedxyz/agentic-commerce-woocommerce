@@ -48,7 +48,6 @@ final class CatalogSyncFullChainTest extends TestCase
             function wc_get_products($args) {
                 return array_slice($GLOBALS['__chain_products'], ($args['page'] - 1) * $args['limit'], $args['limit']);
             }
-            function wp_strip_all_tags($s) { return $s; }
             function get_the_terms($id, $tax) { return false; }
             function wp_send_json_success($d) { $GLOBALS['__chain_json'] = [true, $d]; }
             function wp_send_json_error($d) { $GLOBALS['__chain_json'] = [false, $d]; }

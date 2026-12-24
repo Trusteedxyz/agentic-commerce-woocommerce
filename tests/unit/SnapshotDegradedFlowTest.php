@@ -221,6 +221,8 @@ final class SnapshotDegradedFlowTest extends TestCase
         self::assertSame(Trusteed_Checkout_Enforcer::DECISION_UNAVAILABLE, $this->run_eval($agent, 'enforce'));
         self::assertCount(1, $agent->nonces, 'el token se verificó contra la caché (su jti se consumió)');
 
+        // Otra visitante: la sesión del agente conserva la marca de origen tras una retención (no es una persona).
+        $this->session->data = [];
         self::assertSame('ALLOW', $this->run_eval(self::client(self::indeterminate()), 'enforce'), 'una persona nunca se para por avería');
     }
 
@@ -397,9 +399,6 @@ final class SnapshotDegradedFlowTest extends TestCase
     private static function fixturePayload(array $over = []): array
     {
         $path = __DIR__ . '/../../../../shared/src/enforcement/__fixtures__/platform-flow-conformance.json';
-        if (!is_file($path)) {
-            self::markTestSkipped('fixture compartido de packages/shared ausente: solo existe en el monorepo');
-        }
         $json = json_decode((string) file_get_contents($path), true);
         self::assertIsArray($json, 'el fixture tiene que ser alcanzable desde el monorepo');
         $p = $json['snapshotResolverShape']['snapshotPayload'];

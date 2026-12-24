@@ -127,8 +127,7 @@ class Trusteed_Multi_Add_Handler {
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- same public link as above; forwarded_query_args() unslashes, sanitizes and whitelists the three params it keeps.
-		$forwarded = self::forwarded_query_args( $_GET );
+		$forwarded = self::forwarded_query_args( self::read_forwardable_params() );
 
 		$checkout_url = function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url( '/checkout/' );
 		$redirect_to  = empty( $forwarded ) ? $checkout_url : add_query_arg( $forwarded, $checkout_url );
@@ -184,6 +183,31 @@ class Trusteed_Multi_Add_Handler {
 		}
 		$value = (string) $value;
 		return 1 === preg_match( '/^\d{1,' . $max_digits . '}$/', $value ) ? absint( $value ) : 0;
+	}
+
+	/**
+	 * Reads, one by one and sanitized, the only three query params that can survive the redirect: the agent
+	 * identity (DID + token) and the origin marker (only its presence counts). Nothing else of the request is read.
+	 *
+	 * @since 2.5.24
+	 *
+	 * @return array<string,string>
+	 */
+	public static function read_forwardable_params(): array {
+		$query = array();
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- public add-to-cart link, same as the handler above; each value is unslashed and sanitized.
+		// Decode BEFORE sanitizing: sanitize_text_field strips %xx octets, which would corrupt a DID encoded twice (did%3Aweb...).
+		if ( isset( $_GET[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] ) && is_string( $_GET[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] ) ) {
+			$query[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] = sanitize_text_field( rawurldecode( wp_strip_all_tags( wp_unslash( $_GET[ Trusteed_Cart_Bridge::AGENT_ID_PARAM ] ) ) ) );
+		}
+		if ( isset( $_GET[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] ) && is_string( $_GET[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] ) ) {
+			$query[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] = sanitize_text_field( rawurldecode( wp_strip_all_tags( wp_unslash( $_GET[ Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM ] ) ) ) );
+		}
+		if ( isset( $_GET[ Trusteed_Cart_Bridge::ORIGIN_PARAM ] ) ) {
+			$query[ Trusteed_Cart_Bridge::ORIGIN_PARAM ] = '1';
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		return $query;
 	}
 
 	/**

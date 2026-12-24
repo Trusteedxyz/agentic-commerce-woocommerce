@@ -34,7 +34,7 @@ class Trusteed_PayPal_Sync_Routes {
 	/** Timeout (s) del POST lanzado desde hooks: no puede alargar el guardado del admin. */
 	private const HOOK_TIMEOUT = 5;
 
-	/** Hooks de PPCP (plan 2026-10-12 §0.1, leídos en su código fuente). */
+	/** Hooks de PPCP (leídos en su código fuente). */
 	private const HOOK_AUTHENTICATED = 'woocommerce_paypal_payments_authenticated_merchant';
 	private const HOOK_DISCONNECTED  = 'woocommerce_paypal_payments_merchant_disconnected';
 

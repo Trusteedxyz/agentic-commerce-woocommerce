@@ -8,7 +8,7 @@
  * guarda demo/real y guarda el secreto en su vault; aquí no se conserva copia ni
  * se devuelve a quien llama.
  *
- * Fuente de las opciones: plan 2026-10-12-paypal-cuenta-del-comercio.md §0.1.
+ * Las opciones son las que lee el propio código de WooCommerce PayPal Payments.
  *
  * @package Trusteed
  */

@@ -8,7 +8,7 @@
  *
  * Returns tri-state outcome: ALLOW | BLOCK | INDETERMINATE.
  * Caller decides BLOCK vs ALLOW on INDETERMINATE based on failure_mode
- * (spec-048 Gap 5/6 — fail-closed when ENFORCE, fail-open + telemetry when OBSERVE).
+ * (fail-closed when ENFORCE, fail-open + telemetry when OBSERVE).
  *
  * @package Trusteed
  * @since   1.3.0
@@ -30,7 +30,7 @@ class Trusteed_Eval_Outcome {
 }
 
 /**
- * Outcome of consume_nonce() — single-use replay protection (spec-048 P2.8).
+ * Outcome of consume_nonce() — single-use replay protection.
  *
  *   ACCEPTED       — HTTP 200, nonce stored, token may be used.
  *   REPLAY         — HTTP 409, nonce already seen — caller must mark token INVALID.
@@ -355,7 +355,7 @@ class Trusteed_Enforcement_Api_Client {
 
 		$signature = $this->build_signature( $raw_body );
 		if ( '' === $signature ) {
-			// F5.S3 — fail-closed: never POST a placeholder/unsigned request.
+			// Fail-closed: never POST a placeholder/unsigned request.
 			return new Trusteed_Eval_Result( Trusteed_Eval_Outcome::INDETERMINATE, 'hmac_secret_missing' );
 		}
 
@@ -401,10 +401,10 @@ class Trusteed_Enforcement_Api_Client {
 		}
 
 		if ( 'BLOCK' === $body['decision'] ) {
-			// R043 HITL — surface the freeze payload so the checkout enforcer can
-			// park the order pending merchant approval (via Trusteed_R043_Hitl_Gate)
-			// instead of a hard block that loses the customer's intent. Guarded by
-			// class_exists so this file has no hard dependency on load order.
+			// R043 HITL — surface the approval payload so the checkout enforcer rejects the
+			// purchase BEFORE the order is created or paid (classic, blocks, UCP native), with its
+			// own message. It is a rejection, not a pause: no approval request is opened here.
+			// Guarded by class_exists so this file has no hard dependency on load order.
 			$hitl = null;
 			if (
 				class_exists( 'Trusteed_R043_Hitl_Gate' )
@@ -424,7 +424,7 @@ class Trusteed_Enforcement_Api_Client {
 
 	/**
 	 * Call POST /v1/agent-events/nonce-consume to record a single-use
-	 * agent-token jti (spec-048 P2.8 replay protection).
+	 * Agent-token jti.
 	 *
 	 * @since 1.6.0
 	 *
@@ -452,7 +452,7 @@ class Trusteed_Enforcement_Api_Client {
 
 		$signature = $this->build_signature( $raw_body );
 		if ( '' === $signature ) {
-			// F5.S3 — fail-closed.
+			// Fail-closed.
 			return new Trusteed_Nonce_Result( Trusteed_Nonce_Outcome::INDETERMINATE, 'hmac_secret_missing' );
 		}
 
@@ -530,7 +530,7 @@ class Trusteed_Enforcement_Api_Client {
 	/**
 	 * Build the `t=<ts>,s=<hex>` signature header.
 	 *
-	 * F5.S3 — Returns empty string when the HMAC secret is unset. Callers
+	 * Returns empty string when the HMAC secret is unset. Callers
 	 * MUST treat empty as fail-closed (do NOT send the request). The legacy
 	 * `'dev-bypass'` literal is removed so a misconfigured plugin can never
 	 * emit a forged placeholder header that a buggy backend might accept.

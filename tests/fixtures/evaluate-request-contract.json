@@ -1,0 +1,68 @@
+{
+    "classic_with_coupon": {
+        "merchantId": "merchant-dc",
+        "agentId": null,
+        "orderContext": {
+            "cartTotalCents": 5000,
+            "currency": "EUR",
+            "itemCount": 0,
+            "discountCodes": [
+                "promo10",
+                "verano"
+            ],
+            "lineItems": [],
+            "cartAttributes": {}
+        },
+        "platform": "WOOCOMMERCE",
+        "installationId": "33333333-3333-4333-8333-333333333333",
+        "timestamp": "2026-12-24T10:00:00+00:00"
+    },
+    "classic_without_coupon": {
+        "merchantId": "merchant-dc",
+        "agentId": null,
+        "orderContext": {
+            "cartTotalCents": 5000,
+            "currency": "EUR",
+            "itemCount": 0,
+            "discountCodes": [],
+            "lineItems": [],
+            "cartAttributes": {}
+        },
+        "platform": "WOOCOMMERCE",
+        "installationId": "33333333-3333-4333-8333-333333333333",
+        "timestamp": "2026-12-24T10:00:00+00:00"
+    },
+    "blocks_with_coupon": {
+        "merchantId": "merchant-dc",
+        "agentId": null,
+        "orderContext": {
+            "cartTotalCents": 5000,
+            "currency": "EUR",
+            "itemCount": 0,
+            "discountCodes": [
+                "promo10",
+                "verano"
+            ],
+            "lineItems": [],
+            "cartAttributes": {}
+        },
+        "platform": "WOOCOMMERCE",
+        "installationId": "33333333-3333-4333-8333-333333333333",
+        "timestamp": "2026-12-24T10:00:00+00:00"
+    },
+    "blocks_without_coupon": {
+        "merchantId": "merchant-dc",
+        "agentId": null,
+        "orderContext": {
+            "cartTotalCents": 5000,
+            "currency": "EUR",
+            "itemCount": 0,
+            "discountCodes": [],
+            "lineItems": [],
+            "cartAttributes": {}
+        },
+        "platform": "WOOCOMMERCE",
+        "installationId": "33333333-3333-4333-8333-333333333333",
+        "timestamp": "2026-12-24T10:00:00+00:00"
+    }
+}

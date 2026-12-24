@@ -5,7 +5,7 @@
 #
 #, fuzzy
 msgid ""
-msgstr "Project-Id-Version: Trusteed for WooCommerce 2.5.23\nReport-Msgid-Bugs-To: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/issues\nPOT-Creation-Date: 2026-12-19 00:00+0000\nPO-Revision-Date: 2026-08-18 00:00+0000\nLast-Translator: Trusteed <support@trusteed.xyz>\nLanguage-Team: Spanish (Spain) <es@li.org>\nLanguage: es_ES\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Project-Id-Version: Trusteed for WooCommerce 2.5.24\nReport-Msgid-Bugs-To: https://github.com/Trusteedxyz/agentic-commerce-woocommerce/issues\nPOT-Creation-Date: 2026-12-19 00:00+0000\nPO-Revision-Date: 2026-08-18 00:00+0000\nLast-Translator: Trusteed <support@trusteed.xyz>\nLanguage-Team: Spanish (Spain) <es@li.org>\nLanguage: es_ES\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
 
 #: includes/class-multi-add-handler.php:88
 #, php-format
@@ -159,15 +159,6 @@ msgstr "No tienes permisos suficientes para acceder a esta página."
 #: includes/admin/class-admin-router.php:350
 msgid "Internal error: SPA view not found."
 msgstr "Error interno: vista SPA no encontrada."
-
-#: includes/class-checkout-enforcer.php:226
-#: includes/class-checkout-enforcer.php:269
-msgid "Your order could not be completed because it did not pass the store's agent verification rules. Please contact the store if you believe this is an error."
-msgstr "Tu pedido no se pudo completar porque no superó las reglas de verificación de agentes de la tienda. Contacta con la tienda si crees que esto es un error."
-
-#: includes/class-checkout-enforcer.php:278
-msgid "Your order could not be completed because it did not pass the store's agent verification rules."
-msgstr "Tu pedido no se pudo completar porque no superó las reglas de verificación de agentes de la tienda."
 
 #: includes/class-api-client.php:311
 msgid "Refusing to send credentials to a link-local, unique-local or cloud metadata address."
@@ -571,10 +562,6 @@ msgid "When on, your store opens three protected connections (/quote, /orders, /
 msgstr "Al encenderlo, tu tienda abre tres conexiones protegidas (/quote, /orders, /orders/{id}/paid) para que Trusteed pueda pedir tarifas de envío y crear pedidos para agentes de IA. Actívalo si quieres recibir pedidos hechos por agentes de IA. Cualquier usuario con permiso para gestionar la tienda puede cambiarlo. Viene apagado por defecto. Apagado, esas tres conexiones no existen; los agentes pueden seguir comprando por tu checkout normal. El cambio se aplica al instante."
 
 #: includes/class-checkout-enforcer.php
-msgid "This purchase needs the store's approval before it can be paid."
-msgstr "Esta compra necesita la aprobación del comercio antes de poder pagarse."
-
-#: includes/class-checkout-enforcer.php
 msgid "Your order could not be verified right now. Please try again in a few minutes."
 msgstr "No hemos podido verificar tu pedido en este momento. Inténtalo de nuevo en unos minutos."
 
@@ -634,3 +621,11 @@ msgstr "Términos del servicio de Trusteed: %1$s. Política de privacidad de Tru
 #, php-format
 msgid "When you click \"Connect my store\", this plugin sends to Trusteed (api.trusteed.xyz) the email and password you entered, your store URL and name, and your WooCommerce version, to create or link your Trusteed account. The password is sent over HTTPS to sign in and is not stored in WordPress. See the <a href=\"%1$s\" target=\"_blank\" rel=\"noopener noreferrer\">Terms of Service</a> and the <a href=\"%2$s\" target=\"_blank\" rel=\"noopener noreferrer\">Privacy Policy</a>."
 msgstr "Al pulsar «Conectar mi tienda», este plugin envía a Trusteed (api.trusteed.xyz) el correo y la contraseña que has introducido, la URL y el nombre de tu tienda y tu versión de WooCommerce, para crear o vincular tu cuenta de Trusteed. La contraseña se envía por HTTPS para iniciar sesión y no se guarda en WordPress. Consulta los <a href=\"%1$s\" target=\"_blank\" rel=\"noopener noreferrer\">Términos del servicio</a> y la <a href=\"%2$s\" target=\"_blank\" rel=\"noopener noreferrer\">Política de privacidad</a>."
+
+#: includes/class-checkout-enforcer.php
+msgid "We could not complete your order right now. If you are shopping yourself, please try again in a little while. If it keeps happening, contact the store."
+msgstr "No hemos podido completar tu pedido ahora mismo. Si estás comprando tú, vuelve a intentarlo dentro de un rato. Si sigue ocurriendo, contacta con la tienda."
+
+#: includes/class-checkout-enforcer.php
+msgid "Your order did not pass the store's checks right now. If you are shopping yourself, please try again in a little while. If it keeps happening, contact the store."
+msgstr "Tu pedido no ha superado las comprobaciones de la tienda ahora mismo. Si estás comprando tú, vuelve a intentarlo dentro de un rato. Si sigue ocurriendo, contacta con la tienda."

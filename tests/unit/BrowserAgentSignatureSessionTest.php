@@ -69,7 +69,7 @@ final class BrowserAgentSignatureSessionTest extends TestCase
     private Trusteed_Bas_Server_Session $session;
     private object $client;
     private int $now = 1_800_000_000;
-    private const KEEP = ['HTTP_SIGNATURE', 'HTTP_SIGNATURE_INPUT', 'HTTP_SIGNATURE_AGENT', 'HTTP_X_CUSTOM', 'HTTP_COOKIE', 'HTTP_X_TRUSTEED_BROWSER_AGENT_SIGNATURE', 'HTTP_X_TRUSTEED_ATTRIBUTION'];
+    private const KEEP = ['HTTP_SIGNATURE', 'HTTP_SIGNATURE_INPUT', 'HTTP_SIGNATURE_AGENT', 'HTTP_CONTENT_TYPE', 'HTTP_COOKIE', 'HTTP_X_TRUSTEED_BROWSER_AGENT_SIGNATURE', 'HTTP_X_TRUSTEED_ATTRIBUTION'];
 
     protected function setUp(): void
     {
@@ -105,10 +105,10 @@ final class BrowserAgentSignatureSessionTest extends TestCase
 
     private function sign(string $agent = 'https://agent.example'): void
     {
-        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@method" "@authority" "x-custom");created=1;keyid="k1";tag="web-bot-auth"';
+        $_SERVER['HTTP_SIGNATURE_INPUT'] = 'sig1=("@method" "@authority" "@path" "content-type");created=1;keyid="k1";tag="web-bot-auth"';
         $_SERVER['HTTP_SIGNATURE']       = 'sig1=:YWJj:';
         $_SERVER['HTTP_SIGNATURE_AGENT'] = '"' . $agent . '"';
-        $_SERVER['HTTP_X_CUSTOM']        = 'covered';
+        $_SERVER['HTTP_CONTENT_TYPE']        = 'text/plain';
     }
 
     private function unsign(): void
@@ -339,14 +339,14 @@ final class BrowserAgentSignatureSessionTest extends TestCase
         self::assertSame('order_request', $r['meta']['source']);
     }
 
-    public function test_enforce_unverified_on_the_order_does_not_use_the_session(): void
+    public function test_enforce_unverified_on_the_order_uses_the_verified_session_so_provoking_it_gives_no_advantage(): void
     {
         $this->navigate('verified', 'enforce');
         $this->sign();
         $this->api('unverified');
         $r = $this->eval_payload('enforce');
-        self::assertArrayNotHasKey('endpointClass', $r['payload']);
-        self::assertSame('unverified', $r['meta']['status']);
+        self::assertSame('agentic_endpoint', $r['payload']['endpointClass']);
+        self::assertSame('wba:https://agent.example#key-123', $r['payload']['agentId']);
     }
 
     public function test_api_error_on_the_order_falls_back_to_the_session(): void

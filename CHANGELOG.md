@@ -4,6 +4,32 @@ All notable changes to Trusteed Agentic Commerce for WooCommerce are documented 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Dates are the release date where a GitHub release exists; otherwise the date the version first appears in the public repository history.
 
+## [2.5.24] - 2026-12-24
+
+### Added
+
+- A purchase that already exists is now checked again before payment if its address, payment method, items or amount changed since your rules approved it. This covers paying from the order-pay page and through `/checkout/{id}`. Paying it again without changes is normally not checked again.
+- Orders created by Trusteed and by the native WooCommerce agent checkout (UCP) are approved without the payment method, so the buyer can choose how to pay; if anything else changes, they are checked before payment.
+- An agent that arrives with the agent address in an add-to-cart link is now recognised even when your store redirects to the cart after adding.
+
+### Changed
+
+- A visit now counts as an AI agent's for a limited time after the last agent signal, not for the whole visit. If you have rules only for agents, review them. For anything that must never be sold, apply the rule to human buyers too.
+- The messages a rejected buyer sees are shorter and no longer say the order was checked as an agent's: "Your order did not pass the store's checks right now. If you are shopping yourself, please try again in a little while. If it keeps happening, contact the store." (Spanish updated too.)
+- The native WooCommerce agent checkout (UCP) now tells Trusteed that the purchase came through a program. Other checkouts do not send this field.
+- Browser-agent signature check: the address sent is limited. The page path is sent only when the signature covers it and it is an ordinary page (never an order, account page, email or key); the query string only when every parameter is one of a fixed list (wc-ajax, _locale, add-to-cart, quantity, product_id, variation_id, orderby, paged, utm_*). `Content-Digest` is no longer sent. Updated in the "External services" section of readme.txt.
+- Admin panel: the counters of purchases (Home and My Rules) now say that purchases "needed approval".
+- Tested up to WooCommerce 11.4 and WordPress 7.2.
+
+### Fixed
+
+- Security (moderate): with "Agent orders" on and WooCommerce's older order storage, an order created for an agent's purchase could be answered with a different existing order. See the security advisory on GitHub for who is affected and how to review past purchases.
+- Creating an order from Trusteed now always checks that the order returned by the store is the requested one.
+- The "incomplete integration" notice is removed when you reconnect, can no longer be dismissed on Trusteed screens, and a dismissed notice is deleted when the plugin is uninstalled.
+- The plugin's own order records cannot be edited or erased with WooCommerce REST API keys.
+- An agent's order is no longer re-labelled as a person's when it is paid from a clean session.
+- A purchase approved without the payment method keeps that scope if it is changed and approved again, so a later change of payment method does not reject something already approved.
+
 ## [2.5.23] - 2026-12-19
 
 ### Fixed

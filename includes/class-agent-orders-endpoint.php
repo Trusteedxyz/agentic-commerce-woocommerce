@@ -1,7 +1,7 @@
 <?php
 /**
  * Endpoints REST `trusteed/v1` para que Trusteed cree y cobre pedidos de agente
- * en esta tienda (plan 2026-10-05, tareas 4-6).
+ * en esta tienda.
  *
  *   POST /wp-json/trusteed/v1/quote                  presupuesto con el motor de Woo
  *   POST /wp-json/trusteed/v1/orders                 crea el pedido (idempotente)
@@ -268,7 +268,7 @@ final class Trusteed_Agent_Orders_Endpoint {
 		$input['agent_identity_level'] = $level;
 
 		// Idempotencia: el mismo trusteed_order_id nunca crea dos pedidos. El cerrojo es atómico
-		// (INSERT IGNORE, como el de /paid); un transient dejaba pasar dos peticiones cruzadas.
+		// (INSERT IGNORE, como el de /paid).
 		$lock_key = self::PAYREF_LOCK_PREFIX . 'order_' . $tid;
 		$token    = null;
 		try {
@@ -279,6 +279,16 @@ final class Trusteed_Agent_Orders_Endpoint {
 			// Se busca DENTRO del cerrojo: quien lo tenía antes pudo terminar de crear el pedido.
 			$existing = $this->port->find_order_by_trusteed_id( $tid );
 			if ( null !== $existing ) {
+				// Control extra: id, importe y moneda del pedido que ya existía. Si no cuadra no se devuelve nada (ni datos suyos).
+				$currency_sent = isset( $body['currency'] ) && is_string( $body['currency'] ) ? strtoupper( $body['currency'] ) : null;
+				if (
+					(string) ( $existing['trusteed_order_id'] ?? '' ) !== $tid
+					|| (int) ( $existing['total_cents'] ?? -1 ) !== $exp
+					|| ( null !== $currency_sent && strtoupper( (string) ( $existing['currency'] ?? '' ) ) !== $currency_sent )
+				) {
+					$this->log( 'warning', sprintf( 'existing_order_mismatch trusteed_order_id=%s', $tid ) );
+					return self::error( 409, 'order_mismatch', 'The existing order does not match this request.' );
+				}
 				return new WP_REST_Response( self::order_payload( $existing ), 200 );
 			}
 			return $this->create_and_validate( $input, $exp );
@@ -416,11 +426,17 @@ final class Trusteed_Agent_Orders_Endpoint {
 	 * @param string   $reference Referencia de pago.
 	 * @param int      $order_id  Pedido que se quiere pagar.
 	 * @param callable $finder    `wc_get_orders` o un doble.
+	 * @param callable $load      `wc_get_order` o un doble.
 	 * @return bool
 	 */
-	public static function reference_in_use( string $reference, int $order_id, callable $finder ): bool {
+	public static function reference_in_use( string $reference, int $order_id, callable $finder, ?callable $load = null ): bool {
+		$load    = $load ?? 'wc_get_order';
 		$queries = array(
 			array( 'transaction_id' => $reference ),
+			// Works with both WooCommerce order storages; the match is verified below.
+			// Plugin Check slow-query warnings (meta_query, meta_key, meta_value): a payment reference has no indexed column,
+			// so it is a meta lookup; it runs once per payment confirmation and reads one row.
+			// `exclude` (PostNotIn_exclude): the order being paid must not match itself; it excludes a single id.
 			array(
 				'meta_query' => array(
 					array(
@@ -428,6 +444,8 @@ final class Trusteed_Agent_Orders_Endpoint {
 						'value' => $reference,
 					),
 				),
+				'meta_key'   => '_stripe_intent_id',
+				'meta_value' => $reference,
 			),
 		);
 		foreach ( $queries as $query ) {
@@ -439,8 +457,11 @@ final class Trusteed_Agent_Orders_Endpoint {
 					'return'  => 'ids',
 				)
 			);
-			if ( is_array( $ids ) && array() !== $ids ) {
-				return true;
+			foreach ( is_array( $ids ) ? $ids : array() as $id ) {
+				$other = (int) $id !== $order_id ? call_user_func( $load, (int) $id ) : null;
+				if ( is_object( $other ) && ( (string) $other->get_transaction_id() === $reference || (string) $other->get_meta( '_stripe_intent_id', true ) === $reference ) ) {
+					return true;
+				}
 			}
 		}
 		return false;
@@ -508,6 +529,8 @@ final class Trusteed_Agent_Orders_Endpoint {
 			'total_cents'  => (int) $order['total_cents'],
 			'currency'     => (string) $order['currency'],
 			'status'       => (string) $order['status'],
+			// El servidor lo usa para comprobar que el pedido devuelto es el que pidió.
+			'trusteed_order_id' => (string) ( $order['trusteed_order_id'] ?? '' ),
 		);
 		// Enlace para que una persona pague el pedido; solo mientras sigue pendiente de pago.
 		$url = $order['payment_url'] ?? null;

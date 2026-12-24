@@ -74,7 +74,7 @@ class Trusteed_Heartbeat {
 	}
 
 	/**
-	 * Páginas de términos y de privacidad de la tienda (D6, 2026-10-15). Sólo la
+	 * Páginas de términos y de privacidad de la tienda Sólo la
 	 * URL, el título y la fecha de modificación de las que están PUBLICADAS: ni
 	 * borradores, ni privadas, ni el cuerpo. La API las guarda como importadas,
 	 * aparte de lo que declara el comercio, y no cuentan para el trust score.

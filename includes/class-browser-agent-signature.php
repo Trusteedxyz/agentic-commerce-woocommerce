@@ -50,8 +50,30 @@ final class Trusteed_Browser_Agent_Signature {
 	const ENDPOINT        = '/v1/embed/agentic-tools/verify-agent-signature';
 	const KNOWN_STATUSES  = array( 'verified', 'spoofed', 'unverified', 'skipped' );
 
-	/** Nunca se reenvían, aunque `Signature-Input` los cubra (credenciales del navegador). */
-	const NEVER_FORWARD = array( 'cookie', 'authorization', 'proxy-authorization', 'x-wp-nonce', 'x-trusteed-nonce' );
+	/**
+	 * Lista CERRADA de lo que puede cubrir una firma para que se envíe a la API. Componentes derivados que el
+	 * verificador sabe reconstruir y cabeceras sin credenciales. Cualquier otro componente (`cookie`,
+	 * `authorization`, `x-*`, `@query-param`, `@scheme`...) hace que no se envíe nada y quede `unverified`.
+	 * Web Bot Auth firma `@authority` y `signature-agent`, y admite `@method` y `@path`; `content-type` y `content-length` los admite el verificador. `content-digest` queda fuera: sin cuerpo el verificador responde `spoofed` a un agente legítimo.
+	 */
+	const ALLOWED_DERIVED = array( '@method', '@authority', '@target-uri', '@path', '@query' );
+	const ALLOWED_HEADERS = array( 'signature-agent', 'content-type', 'content-length' );
+
+	/** Variables de la petición que se leen (una a una, limpias) y se pasan a resolve()/capture(). */
+	const MAX_VALUE = 4096;
+	/** Clave que marca una petición cuya limpieza alteró algún valor. */
+	const ALTERED   = 'ALTERED';
+	const REQUEST_KEYS = array( 'REQUEST_METHOD', 'HTTP_SIGNATURE', 'HTTP_SIGNATURE_INPUT', 'HTTP_SIGNATURE_AGENT', 'HTTP_CONTENT_TYPE', 'HTTP_CONTENT_LENGTH', 'CONTENT_TYPE', 'CONTENT_LENGTH' );
+
+	/** Lista CERRADA de parámetros de la query que pueden viajar a la API; el resto la deja `unverified`. */
+	const QUERY_PARAMS         = array( 'wc-ajax', '_locale', 'add-to-cart', 'quantity', 'product_id', 'variation_id', 'orderby', 'paged' );
+	const QUERY_NAME_UTM       = '/^utm_[a-z]{1,20}$/';
+	const QUERY_VALUE          = '/^[A-Za-z0-9_.-]{0,64}$/';
+	/** Un valor de `utm_*` empieza por letra: un número suelto podría ser un teléfono o un pedido. */
+	const QUERY_VALUE_UTM      = '/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/';
+	/** Una ruta que viaja solo tiene estos caracteres; sin `@` ni `%40`/`%25`, ni tramos de pedido, ni claves. */
+	const PATH_ALLOWED         = '~^/[A-Za-z0-9_.%/+-]*$~';
+	const PATH_PRIVATE_SEGMENT = '/^(order-received|order-pay|view-order|view-subscription|my-account|edit-account|lost-password|wc-api|wc_order_.*|eyJ.*|[0-9]+|[A-Za-z0-9]{24,})$/i';
 
 	private string $api_base;
 	private string $merchant_id;
@@ -92,13 +114,51 @@ final class Trusteed_Browser_Agent_Signature {
 	}
 
 	/**
+	 * Lee de `$_SERVER` solo lo que usa la verificación, una variable a una y ya limpia: las cabeceras por
+	 * {@see clean_header_value()} y la dirección por `esc_url_raw`, que conserva los `%xx`.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function read_request(): array {
+		$out = array();
+		foreach ( array_merge( self::REQUEST_KEYS, array( 'REQUEST_URI' ) ) as $key ) {
+			$value = self::server_value( $key );
+			if ( null === $value ) {
+				$out[ self::ALTERED ] = '1';
+			} elseif ( '' !== $value ) {
+				$out[ $key ] = $value;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Una variable de `$_SERVER` ya limpia en la misma lectura. La dirección con `esc_url_raw` (conserva los `%xx`) y
+	 * lo demás con `wp_strip_all_tags` (tampoco toca un `%xx`). Si la limpieza altera el valor, devuelve null y la
+	 * petición no se verifica: nunca se envía un valor alterado.
+	 */
+	private static function server_value( string $name ): ?string {
+		if ( ! isset( $_SERVER[ $name ] ) || ! is_string( $_SERVER[ $name ] ) ) {
+			return '';
+		}
+		if ( 'REQUEST_URI' === $name ) {
+			$clean = esc_url_raw( wp_unslash( $_SERVER[ $name ] ) );
+			$plain = wp_strip_all_tags( wp_unslash( $_SERVER[ $name ] ) );
+			return $clean === $plain && strlen( $clean ) <= self::MAX_VALUE ? $clean : null;
+		}
+		// Sin limpiar nada: o el valor es ASCII imprimible sin `<` y de largo razonable, tal cual, o no se envía.
+		$value = filter_var( wp_unslash( $_SERVER[ $name ] ), FILTER_VALIDATE_REGEXP, array( 'options' => array( 'regexp' => '/^[\x20-\x3B\x3D-\x7E]{0,' . self::MAX_VALUE . '}$/D' ) ) );
+		return is_string( $value ) ? $value : null;
+	}
+
+	/**
 	 * Solo llama con las tres cabeceras (Signature, Signature-Input, Signature-Agent) y una
 	 * etiqueta común: sin eso la API no puede verificar nada y cada llamada gastaría cupo
 	 * de la tienda (DoS del cupo S2S). `verified` solo se concede si la firma cubre
 	 * `@authority` o `@target-uri` (si no, un replay contra otro host valdría) y hay un
 	 * origen https en `Signature-Agent` al que atar la identidad.
 	 *
-	 * @param array $server `$_SERVER`.
+	 * @param array $server Lo que devuelve {@see read_request()}.
 	 * @return array{status:string, provider:string, keyId:string, agentId:string}|null null = nada que hacer.
 	 */
 	public function resolve( array $server ): ?array {
@@ -114,7 +174,7 @@ final class Trusteed_Browser_Agent_Signature {
 		$components = self::covered_components( $input );
 		$labels     = array_intersect( array_keys( $components ), self::signature_labels( $sig ) );
 		$uri        = (string) ( $server['REQUEST_URI'] ?? '' );
-		if ( array() === $labels || '' === $uri ) {
+		if ( array() === $labels || ( '' === $uri && ! isset( $server[ self::ALTERED ] ) ) ) {
 			return null;
 		}
 
@@ -123,21 +183,26 @@ final class Trusteed_Browser_Agent_Signature {
 			return $this->cache['result'];
 		}
 
+		// Lista cerrada: si la firma cubre algo fuera de ella, la dirección no es enviable o la limpieza alteró algún
+		// valor, no se envía nada.
+		$url = isset( $server[ self::ALTERED ] ) ? null : $this->sendable_url( $uri, $components );
+		if ( null === $url || ! self::only_allowed_components( $components ) ) {
+			$result = array( 'status' => 'unverified', 'provider' => '', 'keyId' => '', 'agentId' => '' );
+			$this->cache = array( 'key' => $key, 'result' => $result );
+			return $result;
+		}
+
 		$secret = is_callable( $this->embed_secret ) ? (string) ( $this->embed_secret )() : (string) $this->embed_secret;
 		if ( '' === $secret ) {
 			return null;
 		}
-		$target = wp_parse_url( $uri );
-		$path   = is_array( $target ) && isset( $target['path'] ) && '' !== $target['path'] ? $target['path'] : '/';
-		$url    = $this->site_origin . $path . ( isset( $target['query'] ) ? '?' . $target['query'] : '' );
-
 		$result = $this->call_api(
 			$secret,
 			array(
 				'merchant_id' => $this->merchant_id,
 				'method'      => strtoupper( (string) ( $server['REQUEST_METHOD'] ?? 'POST' ) ),
 				'url'         => $url,
-				'headers'     => $this->collect_headers( $server, $input ),
+				'headers'     => $this->collect_headers( $server, $components ),
 			)
 		);
 		$result = $this->bind_identity( $result, $components, $labels, $agent );
@@ -153,7 +218,7 @@ final class Trusteed_Browser_Agent_Signature {
 	 * límite por sesión) y recuerda el resultado en la sesión del servidor. Sin cabeceras: no
 	 * hace nada ni toca la sesión.
 	 *
-	 * @param array $server `$_SERVER`.
+	 * @param array $server Lo que devuelve {@see read_request()}.
 	 */
 	public function capture( array $server ): void {
 		if ( 'off' === $this->mode || ! self::has_signature_headers( $server ) ) {
@@ -328,8 +393,17 @@ final class Trusteed_Browser_Agent_Signature {
 		$out = array();
 		if ( preg_match_all( '/(?:^|,)\s*([A-Za-z*][A-Za-z0-9_.*\-]*)=\(([^)]*)\)/', $input, $m, PREG_SET_ORDER ) ) {
 			foreach ( $m as $member ) {
-				preg_match_all( '/"([^"]*)"/', $member[2], $names );
-				$out[ $member[1] ] = array_map( 'strtolower', $names[1] );
+				// Cada componente es `"nombre"` con parámetros opcionales (`;key="sig1"`). Solo `signature-agent;key=` se
+				// admite; cualquier otro parámetro deja el componente como `nombre;parámetros`, fuera de la lista cerrada.
+				preg_match_all( '/"([^"]*)"((?:;[A-Za-z0-9_*.\-]+(?:=(?:"[^"]*"|[^\s;)]+))?)*)/', $member[2], $items, PREG_SET_ORDER );
+				$names = array();
+				foreach ( $items as $item ) {
+					$name = strtolower( $item[1] );
+					$extra = $item[2];
+					$keyed_agent = 'signature-agent' === $name && 1 === preg_match( '/^;key="[^"]*"$/', $extra );
+					$names[] = '' === $extra || $keyed_agent ? $name : $name . $extra;
+				}
+				$out[ $member[1] ] = $names;
 			}
 		}
 		return $out;
@@ -352,26 +426,99 @@ final class Trusteed_Browser_Agent_Signature {
 		return 'https://' . strtolower( $parts['host'] ) . ( isset( $parts['port'] ) ? ':' . $parts['port'] : '' );
 	}
 
-	/** Cabeceras de firma + las que cubre `Signature-Input` (`@authority` sale de Host). */
-	private function collect_headers( array $server, string $input ): array {
-		$names = array( 'signature', 'signature-input', 'signature-agent', 'content-digest', 'host' );
-		if ( preg_match_all( '/\(([^)]*)\)/', $input, $lists ) ) {
-			foreach ( $lists[1] as $list ) {
-				if ( preg_match_all( '/"([^"]*)"/', $list, $covered ) ) {
-					$plain = array_filter( $covered[1], static fn( $n ) => '' !== $n && '@' !== $n[0] );
-					$names = array_merge( $names, array_map( 'strtolower', $plain ) );
+	/** @param array<string,string[]> $components */
+	private static function only_allowed_components( array $components ): bool {
+		foreach ( $components as $names ) {
+			foreach ( $names as $name ) {
+				if ( ! in_array( $name, self::ALLOWED_DERIVED, true ) && ! in_array( $name, self::ALLOWED_HEADERS, true ) ) {
+					return false;
 				}
 			}
 		}
+		return true;
+	}
+
+	/**
+	 * Dirección que se manda a la API: esquema y host del sitio. La ruta solo si la firma la cubre (`@path` o
+	 * `@target-uri`) y es enviable; la query solo si la cubre (`@query` o `@target-uri`) y todos sus parámetros están
+	 * en la lista cerrada. Cubierta y no enviable: null (la petición queda `unverified`).
+	 *
+	 * @param array<string,string[]> $components
+	 */
+	private function sendable_url( string $uri, array $components ): ?string {
+		$target = wp_parse_url( $uri );
+		$path   = is_array( $target ) && isset( $target['path'] ) && '' !== $target['path'] ? $target['path'] : '/';
+		$query  = is_array( $target ) && isset( $target['query'] ) ? (string) $target['query'] : '';
+		$cover  = array_unique( array_merge( array(), ...array_values( $components ) ) );
+		$url    = $this->site_origin;
+		if ( array() !== array_intersect( array( '@path', '@target-uri' ), $cover ) ) {
+			if ( self::on_private_wc_page() || ! self::path_is_sendable( $path ) ) {
+				return null;
+			}
+			$url .= $path;
+		} else {
+			$url .= '/';
+		}
+		if ( '' === $query || array() === array_intersect( array( '@query', '@target-uri' ), $cover ) ) {
+			return $url;
+		}
+		return self::query_is_sendable( $query ) ? $url . '?' . $query : null;
+	}
+
+	/**
+	 * Cuenta o paso del pedido de WooCommerce (con la dirección traducida que tenga la tienda). Solo vale con la
+	 * consulta ya resuelta: en REST y AJAX no, y ahí manda la lista cerrada de la ruta.
+	 */
+	private static function on_private_wc_page(): bool {
+		if ( ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) || ! did_action( 'wp' ) ) {
+			return false;
+		}
+		return ( function_exists( 'is_account_page' ) && is_account_page() ) || ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url() );
+	}
+
+	private static function path_is_sendable( string $path ): bool {
+		if ( 1 !== preg_match( self::PATH_ALLOWED, $path ) || 1 === preg_match( '/%(40|25)/i', $path ) ) {
+			return false;
+		}
+		foreach ( explode( '/', $path ) as $segment ) {
+			if ( 1 === preg_match( self::PATH_PRIVATE_SEGMENT, $segment ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static function query_is_sendable( string $query ): bool {
+		foreach ( explode( '&', $query ) as $pair ) {
+			$parts = explode( '=', $pair, 2 );
+			$is_utm = 1 === preg_match( self::QUERY_NAME_UTM, $parts[0] );
+			$known  = $is_utm || in_array( $parts[0], self::QUERY_PARAMS, true );
+			if ( ! $known || 1 !== preg_match( $is_utm ? self::QUERY_VALUE_UTM : self::QUERY_VALUE, $parts[1] ?? '' ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Cabeceras que viajan: las tres de firma y las de la lista cerrada que la firma
+	 * cubra (`@authority` sale del Host del sitio, no del que manda el cliente).
+	 *
+	 * @param array<string,string[]> $components
+	 */
+	private function collect_headers( array $server, array $components ): array {
+		$names = array( 'signature', 'signature-input', 'signature-agent' );
+		foreach ( $components as $covered ) {
+			$names = array_merge( $names, array_intersect( $covered, self::ALLOWED_HEADERS ) );
+		}
 		$headers = array();
-		foreach ( array_unique( array_diff( $names, self::NEVER_FORWARD ) ) as $name ) {
+		foreach ( array_unique( $names ) as $name ) {
 			$env   = strtoupper( str_replace( '-', '_', $name ) );
 			$value = $server[ 'HTTP_' . $env ] ?? ( in_array( $env, array( 'CONTENT_TYPE', 'CONTENT_LENGTH' ), true ) ? ( $server[ $env ] ?? null ) : null );
 			if ( is_string( $value ) && '' !== $value ) {
 				$headers[ $name ] = substr( $value, 0, 4096 );
 			}
 		}
-		// El Host que verifica la API es el del sitio, no el que manda el cliente.
 		$headers['host'] = (string) wp_parse_url( $this->site_origin, PHP_URL_HOST ) . ( ( $port = wp_parse_url( $this->site_origin, PHP_URL_PORT ) ) ? ':' . $port : '' );
 		return $headers;
 	}

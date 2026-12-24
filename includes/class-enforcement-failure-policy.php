@@ -5,7 +5,7 @@
  * packages/shared/src/enforcement/__fixtures__/platform-flow-conformance.json
  * (tests/unit/EnforcementFailurePolicyConformanceTest.php).
  *
- * Invariante (auditoría spec-048 2026-09-27, A8; decisión D1 del plan 04): un
+ * Invariante: un
  * comprador humano —checkout sin ninguna señal agéntica— nunca se bloquea por
  * una avería nuestra (red, 5xx, 4xx incluido 429, timeout, comerciante sin
  * configurar). Sólo puede bloquearlo una regla `appliesTo: ALL`/`HUMAN` del
@@ -148,7 +148,7 @@ final class Trusteed_Enforcement_Failure_Policy {
 	/*
 	 * Causas de una capa degradada (`PLATFORM_DEGRADED_KINDS` de la referencia,
 	 * vectores `degradedEnforcement` del fixture, port `woocommerce`). En este
-	 * plugin (2.3.6, Task 23a):
+	 * Plugin (2.3.6):
 	 *
 	 * - KIND_INVALID_SIGNATURE: el snapshot servido no verifica ni tras volver a
 	 *   bajar el JWKS (Trusteed_Snapshot_Client_Woo::STATUS_TAMPERED).

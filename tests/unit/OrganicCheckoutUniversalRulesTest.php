@@ -98,6 +98,6 @@ final class OrganicCheckoutUniversalRulesTest extends TestCase
         $pos = strpos($src, 'Id/token se limpian sin importar la decisión');
         $this->assertNotFalse($pos);
         $snippet = substr($src, $pos, 200);
-        $this->assertStringContainsString('if ( WC()->session ) {', $snippet);
+        $this->assertStringContainsString('if ( WC()->session && null === $this->pay_subject ) {', $snippet);
     }
 }

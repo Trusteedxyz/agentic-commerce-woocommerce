@@ -148,7 +148,7 @@ final class WebmcpCheckoutEnqueueTest extends TestCase
         $_GET['agentic'] = '0';
         unset($_COOKIE['trusteed_agentic_origin']);
         $e->capture_agent_session();
-        self::assertSame('1', $GLOBALS['trusteed_test_wc']->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
+        self::assertTrue(Trusteed_Agent_Mark::is_active($GLOBALS['trusteed_test_wc']->session, Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
         $this->evaluate($e);
         self::assertSame('agentic_endpoint', $client->payload['endpointClass'] ?? null);
     }
@@ -166,7 +166,7 @@ final class WebmcpCheckoutEnqueueTest extends TestCase
         [$e] = $this->enforcer();
         $this->mark_session();
         $this->evaluate($e);
-        self::assertNull($GLOBALS['trusteed_test_wc']->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL));
+        self::assertSame('webmcp', $GLOBALS['trusteed_test_wc']->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL), 'el canal vive lo que la marca');
         $src = file_get_contents(__DIR__ . '/../../includes/class-checkout-enforcer.php');
         // Blocks y clásico estampan el mismo meta desde el canal leído antes de limpiar.
         self::assertStringContainsString('$order->update_meta_data( self::CHANNEL_META_KEY, $this->agentic_channel )', $src);

@@ -82,7 +82,7 @@ class Trusteed_Plugin {
 	private const ALLOWED_FAILURE_MODES = array( 'enforce', 'observe' );
 
 	/**
-	 * F6.PHP2 / M1 — sentinel UUID used as fallback when no real
+	 * Sentinel UUID used as fallback when no real
 	 * `trusteed_enforcement_installation_id` has been provisioned by the
 	 * backend onboarding flow. Backend fail-closes any request signed
 	 * with this stub; the admin notice asks the merchant to reconnect.
@@ -92,7 +92,7 @@ class Trusteed_Plugin {
 	public const STUB_INSTALLATION_ID = '00000000-0000-0000-0000-000000000001';
 
 	/**
-	 * F6.PHP2 / M1 — option key flag flipped to `1` when the plugin
+	 * Option key flag flipped to `1` when the plugin
 	 * boots with the stub installation id (i.e. upgrade without
 	 * re-onboard). Cleared on successful onboard. Surfaced via an
 	 * admin notice rendered from class-settings.php.
@@ -136,7 +136,7 @@ class Trusteed_Plugin {
 	 * @return void
 	 */
 	private function load_dependencies() {
-		// S039-SEC-004: crypto helper must be loaded before settings and token broker
+		// Crypto helper must be loaded before settings and token broker
 		// so Trusteed_Crypto_Helper is available when secrets are read or written.
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-trusteed-options.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-crypto-helper.php';
@@ -147,6 +147,7 @@ class Trusteed_Plugin {
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-disconnect.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-catalog-sync.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-cart-bridge.php';
+		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-admin-notice-gate.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-settings.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-enforcement-api-client.php';
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/class-token-verifier.php';
@@ -172,7 +173,7 @@ class Trusteed_Plugin {
 		$this->cart_bridge      = new Trusteed_Cart_Bridge();
 		$this->settings         = new Trusteed_Settings();
 
-		// Checkout enforcement (Spec-048 WooCommerce integration).
+		// Checkout enforcement.
 		// Single source of truth: default to TRUSTEED_API_BASE constant (defined in
 		// trusteed-for-woocommerce.php, overridable via wp-config.php). Avoids divergent
 		// hardcoded defaults across plugin components.
@@ -181,7 +182,7 @@ class Trusteed_Plugin {
 		$installation_id = (string) Trusteed_Options::get_option( 'enforcement_installation_id', self::STUB_INSTALLATION_ID );
 		$raw_hmac_secret = (string) Trusteed_Options::get_option( 'enforcement_hmac_secret', '' );
 
-		// F6.PHP2 / M1 — detect stub / empty installation id and flag the
+		// Detect stub / empty installation id and flag the
 		// admin notice so the merchant sees an actionable error instead of
 		// silent backend rejections. Cleared after a successful onboard
 		// (see Trusteed_Settings::ajax_onboard).
@@ -198,7 +199,7 @@ class Trusteed_Plugin {
 		$enforcement_client = new Trusteed_Enforcement_Api_Client( $api_base_url, $installation_id, $hmac_secret );
 		$snapshot_client    = new Trusteed_Snapshot_Client_Woo( $api_base_url, $installation_id, $hmac_secret );
 
-		// Failure-mode policy (spec-048 Gap 5/6). Default 'enforce' fail-closed.
+		// Failure-mode policy. Default 'enforce' fail-closed.
 		// Operators can switch to 'observe' via trusteed_failure_mode option during canary.
 		// Gap 4 — defensive normalization with explicit log when value drifts
 		// (typo in wp-cli, manual DB edit, plugin downgrade).
@@ -262,7 +263,7 @@ class Trusteed_Plugin {
 		require_once TRUSTEED_PLUGIN_DIR . 'includes/admin/class-paypal-sync-routes.php';
 		( new Trusteed_PayPal_Sync_Routes( $token_broker, $api_base ) )->init();
 
-		// Admin embed shell — spec 039 F3 (T039-310..T039-313).
+		// Admin embed shell.
 		if ( is_admin() ) {
 			require_once TRUSTEED_PLUGIN_DIR . 'includes/admin/class-admin-router.php';
 			require_once TRUSTEED_PLUGIN_DIR . 'includes/admin/class-admin-spa-loader.php';
@@ -331,18 +332,10 @@ class Trusteed_Plugin {
 		// Checkout enforcement for agent-initiated orders.
 		$this->checkout_enforcer->init();
 
-		// R043 HITL gate — stamps agentic orders flagged for human review as
-		// `wc-pending` (payment not captured) instead of losing them to a hard
-		// block. The checkout enforcer parks the freeze payload in the WC session
-		// on a HITL decision; this hook consumes it at order-processed time.
-		if ( class_exists( 'Trusteed_R043_Hitl_Gate' ) ) {
-			Trusteed_R043_Hitl_Gate::register();
-		}
-
 		// R023 refund/cancel webhook — propagates events to backend for R023 evaluation.
 		$this->agent_event_webhook->init();
 
-		// Spec-048 4.9 (C7/C8) — report which cart signals this install provides.
+		// Report which cart signals this install provides.
 		Trusteed_Capabilities_Reporter::register();
 
 		// C14 — hourly heartbeat so the API knows the plugin is alive.
@@ -382,17 +375,20 @@ class Trusteed_Plugin {
 	/**
 	 * Load the plugin text domain for translations.
 	 *
-	 * Kept on purpose (also on WordPress.org) so the bundled translations keep loading
-	 * until translate.wordpress.org has them.
+	 * The bundled translations (GitHub package) load from here. The WordPress.org package ships neither
+	 * the .po/.mo files nor this call (build-zip.sh --wporg removes the marked block): translate.wordpress.org
+	 * provides the translations there.
 	 *
 	 * @return void
 	 */
 	public function load_textdomain() {
+		// BEGIN bundled-translations
 		load_plugin_textdomain(
 			'trusteed-for-woocommerce',
 			false,
 			dirname( plugin_basename( TRUSTEED_PLUGIN_DIR . 'trusteed-for-woocommerce.php' ) ) . '/languages'
 		);
+		// END bundled-translations
 	}
 
 	/**

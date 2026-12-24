@@ -7,7 +7,7 @@
  *
  * Reglas de redacción (acordadas con el análisis de percepción de cliente):
  *  - Empieza por «Trusteed:» (las notas privadas de WooCommerce no muestran autor).
- *  - Dice «aprobación REGISTRADA», nunca «aprobada por el cliente»: el canal no prueba que la diera una persona (ADR-094/111).
+ *  - Dice «aprobación REGISTRADA», nunca «aprobada por el cliente»: el canal no prueba que la diera una persona.
  *  - Una frase FIJA por canal conocido; canal desconocido → «Aprobación registrada el <fecha>» a secas.
  *  - NO afirma que se cumplieron las reglas de la tienda: el plugin no distingue «reglas aplicadas y superadas» de «reglas
  *    en observación», «sin reglas activas», «fail-open» o «capa desactivada» (todas devuelven ALLOW), así que esa frase no va.

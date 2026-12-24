@@ -34,11 +34,11 @@ The WordPress panel build is `build:wp` in `admin-spa/package.json`
 (`VITE_WP_BUILD=1 WP_EXTERNALS=1 EMBED_STABLE_FILENAME=1 VITE_TRUSTEED_API_URL=https://api.trusteed.xyz`):
 React comes from WordPress core, so it is not bundled.
 
-## Expected hashes (plugin version: 2.5.23)
+## Expected hashes (plugin version: 2.5.24)
 
 | File | SHA-256 |
 |---|---|
-| `admin-spa.js` | `2659d50494dfd6d357420873a67f9ef9f783ba560b0f59a846378234c0a160b2` |
+| `admin-spa.js` | `c4758f3a2e78b4304cd336855b4719418aa22fc291cae24128aff0f757feafb9` |
 | `checkout-tools.iife.js` | `5651b186679465e5187a28034bd4aa7bc7518062765d1b63422e5ab5de70caea` |
 
 `admin-spa.js` embeds a fingerprint of its source (`amcp-spa-src-sha256:…`, computed by

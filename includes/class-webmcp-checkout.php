@@ -192,7 +192,7 @@ class Trusteed_Webmcp_Checkout {
 		}
 
 		// Mark BEFORE dispatching; only ever adds restrictions, the client cannot remove it.
-		$wc->session->set( Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN, '1' );
+		Trusteed_Agent_Mark::stamp( $wc->session, Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN );
 		$wc->session->set( Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL, 'webmcp' );
 
 		if ( 'complete_checkout' === $tool ) {

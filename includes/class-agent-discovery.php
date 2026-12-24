@@ -46,7 +46,7 @@ final class Trusteed_Agent_Discovery {
 	}
 
 	/**
-	 * Endpoint MCP absoluto a partir de lo guardado (P8, informe A1 2026-11-23).
+	 * Endpoint MCP absoluto a partir de lo guardado.
 	 *
 	 * Tras conectar, «MCP Endpoint» salía vacío y la base guardaba una ruta RELATIVA
 	 * (`/slug/mcp/discovery`). Con la tienda conectada (slug guardado), un valor relativo, ausente o que no sea una URL
@@ -102,7 +102,7 @@ final class Trusteed_Agent_Discovery {
 		status_header( 200 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		header( 'X-Robots-Tag: noindex' );
-		echo $this->llms_body(); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo $this->llms_body(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- served as text/plain (llms.txt): HTML escaping would corrupt the Markdown; the only dynamic values are the site name and the Trusteed endpoint.
 		exit;
 	}
 

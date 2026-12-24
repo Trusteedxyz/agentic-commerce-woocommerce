@@ -1,6 +1,6 @@
 <?php
 /**
- * Spec-048 4.9 — reporta a Trusteed qué señales de carrito proyecta ESTA
+ * Reporta a Trusteed qué señales de carrito proyecta ESTA
  * instalación (`POST /api/v1/enforcement/capabilities`).
  *
  * POR QUÉ EXISTE. Sin este reporte el servidor no sabe qué aporta la
@@ -118,7 +118,7 @@ class Trusteed_Capabilities_Reporter {
 	);
 
 	/**
-	 * H2 (plan 2026-11-30) — ¿tiene el comercio activado el interruptor de
+	 * ¿Tiene el comercio activado el interruptor de
 	 * pedidos nativos de agente? Lee la MISMA opción que
 	 * `Trusteed_Agent_Orders_Endpoint::is_enabled()`, sin duplicar el nombre a
 	 * mano: si esa clase aún no está cargada (orden de boot distinto al de
@@ -225,7 +225,7 @@ class Trusteed_Capabilities_Reporter {
 				set_transient( self::TRANSIENT_BACKOFF, 1, self::BACKOFF_SECONDS );
 			}
 		} catch ( \Throwable $e ) {
-			Trusteed_Logger::error( '[spec-048 4.9] capabilities report on bridge save failed: ' . get_class( $e ) );
+			Trusteed_Logger::error( '[amcp.capabilities] capabilities report on bridge save failed: ' . get_class( $e ) );
 		}
 	}
 
@@ -309,19 +309,19 @@ class Trusteed_Capabilities_Reporter {
 			);
 
 			if ( is_wp_error( $response ) ) {
-				Trusteed_Logger::error( '[spec-048 4.9] capabilities report failed: ' . $response->get_error_message() );
+				Trusteed_Logger::error( '[amcp.capabilities] capabilities report failed: ' . $response->get_error_message() );
 				return false;
 			}
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			if ( $code < 200 || $code >= 300 ) { // Server answers 202; any 2xx means accepted.
-				Trusteed_Logger::error( '[spec-048 4.9] capabilities report rejected: HTTP ' . $code );
+				Trusteed_Logger::error( '[amcp.capabilities] capabilities report rejected: HTTP ' . $code );
 				return false;
 			}
 			update_option( self::OPTION_REPORTED_FINGERPRINT, self::fingerprint( $version ), false );
 			delete_transient( self::TRANSIENT_BACKOFF );
 			return true;
 		} catch ( \Throwable $e ) {
-			Trusteed_Logger::error( '[spec-048 4.9] capabilities reporter exception: ' . get_class( $e ) );
+			Trusteed_Logger::error( '[amcp.capabilities] capabilities reporter exception: ' . get_class( $e ) );
 			return false;
 		}
 	}

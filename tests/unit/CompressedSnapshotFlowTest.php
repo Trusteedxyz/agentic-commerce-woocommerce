@@ -115,6 +115,9 @@ final class CompressedSnapshotFlowTest extends TestCase
 
     public function test_the_bomb_is_rejected_without_reserving_more_than_the_cap(): void
     {
+        if (!function_exists('memory_reset_peak_usage')) {
+            self::markTestSkipped('memory_reset_peak_usage() existe desde PHP 8.2');
+        }
         [$h, $p] = explode('.', self::vector('bomb.over-cap')['jws']);
         $before  = memory_get_usage();
         memory_reset_peak_usage();
@@ -177,6 +180,8 @@ final class CompressedSnapshotFlowTest extends TestCase
         self::assertSame(Trusteed_Checkout_Enforcer::DECISION_UNAVAILABLE, $this->run_eval($client, $mode));
         self::assertSame([], $client->payloads);
         self::assertSame([], $client->nonces);
+        // Otra visitante: la sesión del agente conserva la marca de origen tras una retención (no es una persona).
+        $this->session->data = [];
         self::assertSame('ALLOW', $this->run_eval(self::client(self::indeterminate()), $mode), 'una persona nunca queda retenida por esto');
     }
 
@@ -194,9 +199,6 @@ final class CompressedSnapshotFlowTest extends TestCase
     {
         if (null === self::$section) {
             $path = __DIR__ . '/../../../../shared/src/enforcement/__fixtures__/platform-flow-conformance.json';
-            if (!is_file($path)) {
-                self::markTestSkipped('fixture compartido de packages/shared ausente: solo existe en el monorepo');
-            }
             $json = json_decode((string) file_get_contents($path), true);
             self::assertIsArray($json, 'el fixture tiene que ser alcanzable desde el monorepo');
             self::$section = $json['compressedSnapshot'];

@@ -10,7 +10,7 @@
  *   - Snapshot  : WP transient, TTL = min(validUntil, 300s)
  *   - JWKS      : WP transient, TTL = 3600s
  *
- * Since 2.3.6 (plan 04, Task 23a) it says WHY there is no snapshot
+ * Since 2.3.6 it says WHY there is no snapshot
  * ({@see get_snapshot_result()}): `tampered` (the served JWS does not verify,
  * even after re-downloading the JWKS once) or `unavailable` (network/HTTP
  * error, JWKS unreachable, no `sodium`). A payload that could not be verified
@@ -21,7 +21,7 @@
  * get_did_resolver()/get_rules() keep returning an empty array when there is
  * no verified snapshot.
  *
- * Also since 2.3.6 (Task 24) a verified snapshot whose header says
+ * Also since 2.3.6 a verified snapshot whose header says
  * `zip: DEF` (the service compresses payloads over 50 KB) is inflated with a
  * 2 MiB cap by Trusteed_Snapshot_Payload_Decoder; one that cannot be read is
  * `unavailable`, not `tampered` (before, every such snapshot was `tampered`).
@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Task 24: payloads `zip: DEF` (inflated, capped, after the signature).
+// Payloads `zip: DEF` (inflated, capped, after the signature).
 require_once __DIR__ . '/class-snapshot-payload-decoder.php';
 
 /**
@@ -57,7 +57,7 @@ class Trusteed_Snapshot_Client_Woo {
 	private const TIMEOUT_SECONDS = 5;
 
 	/**
-	 * Task 29b (L3): how long a forced JWKS re-download that did NOT rescue the
+	 * How long a forced JWKS re-download that did NOT rescue the
 	 * signature is remembered (WP transient). Inside the window a snapshot that
 	 * does not verify is classified with what that retry already found, without
 	 * a second download.
@@ -68,7 +68,7 @@ class Trusteed_Snapshot_Client_Woo {
 	private const JWKS_NEGATIVE_KEY = 'trusteed_jwks_forced_retry_failed';
 
 	/**
-	 * Task 29b (L6b): cap on the snapshot HTTP body, checked before verifying.
+	 * Cap on the snapshot HTTP body, checked before verifying.
 	 * A legitimate compact JWS is at most ~2.7 MiB (2 MiB inflate cap, base64url).
 	 * `limit_response_size` truncates instead of failing, so the request asks
 	 * for one byte more and anything longer than the cap is refused.
@@ -124,7 +124,7 @@ class Trusteed_Snapshot_Client_Woo {
 	}
 
 	/**
-	 * Snapshot status ⇒ degraded kind for the failure policy (Task 23a):
+	 * Snapshot status ⇒ degraded kind for the failure policy:
 	 * tampered ⇒ `invalid_signature`, unavailable ⇒ `missing_snapshot`, ok ⇒ null.
 	 *
 	 * @param string $status STATUS_*.
@@ -161,7 +161,7 @@ class Trusteed_Snapshot_Client_Woo {
 	 * {@see Trusteed_Offline_Safety_Valve_Evaluator} when the remote
 	 * `/v1/rules/evaluate` call is unavailable.
 	 *
-	 * App Store remediation (2026-07-11). Shares the same cached payload as
+	 * Shares the same cached payload as
 	 * {@see get_did_resolver()} — no extra network round-trip when both are
 	 * called within the same request (the common case: token verification
 	 * calls get_did_resolver() first, then a failed evaluate() call triggers
@@ -182,7 +182,7 @@ class Trusteed_Snapshot_Client_Woo {
 
 	/**
 	 * The verified snapshot payload of a merchant, and why there is none
-	 * (2.3.6, Task 23a). Shared by get_did_resolver(), get_rules() and the
+	 * (2.3.6). Shared by get_did_resolver(), get_rules() and the
 	 * checkout enforcer, so all of them read from a single cache entry /
 	 * network fetch.
 	 *
@@ -215,7 +215,7 @@ class Trusteed_Snapshot_Client_Woo {
 		$cached        = get_transient( $transient_key );
 		// L6a: the cache TTL is clamped to >= 10 s, so a copy can outlive its own
 		// signed `validUntil`; an expired one is absent, not served. A copy with
-		// no readable `validUntil` is malformed and absent too (Task 38c).
+		// no readable `validUntil` is malformed and absent too.
 		if ( is_array( $cached ) && ! self::payload_not_usable( $cached ) ) {
 			return array( 'status' => self::STATUS_OK, 'payload' => $cached );
 		}
@@ -229,7 +229,7 @@ class Trusteed_Snapshot_Client_Woo {
 		// L6a — anti-rollback: `validUntil` travels INSIDE the signed payload, so a
 		// MITM cannot lengthen it but can replay an old, validly signed snapshot.
 		// An expired snapshot is unavailable (same semantics as Magento, PrestaShop
-		// and WooCommerce AgenticTools). Task 38c: a snapshot signed by our server
+		// and WooCommerce AgenticTools). A snapshot signed by our server
 		// ALWAYS carries `validUntil`; absent or unreadable is a malformed payload
 		// and gets the same classification as the expired one (`unavailable`, NOT
 		// `tampered`: the signature verified).
@@ -262,7 +262,7 @@ class Trusteed_Snapshot_Client_Woo {
 		$url         = $this->api_base . '/v1/rules/snapshot/' . rawurlencode( $merchant_id );
 		$raw_body    = '';
 
-		// Spec-048 FR-008 — negotiate the contract wire format: a bare JWS
+		// Negotiate the contract wire format: a bare JWS
 		// Compact body with Content-Type application/jose. Mirrors the
 		// WP-plugin / PrestaShop / Odoo clients.
 		$headers           = $this->build_hmac_headers( $raw_body, 'GET' );
@@ -539,7 +539,7 @@ class Trusteed_Snapshot_Client_Woo {
 	 */
 	private function build_hmac_headers( string $raw_body, string $method = 'POST' ): array {
 		if ( empty( $this->hmac_secret ) ) {
-			// F5.S3 — fail-closed: emit a sentinel header that callers can
+			// Fail-closed: emit a sentinel header that callers can
 			// detect, but NEVER the legacy `'dev-bypass'` literal. The backend
 			// regex SIG_RE will reject this with `malformed_header`, ensuring
 			// the request fails 401 instead of being mistakenly accepted by a

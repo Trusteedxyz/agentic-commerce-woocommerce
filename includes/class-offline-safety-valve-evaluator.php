@@ -24,8 +24,7 @@
  * fixture: `packages/shared/src/enforcement/__fixtures__/
  * offline-safety-valve-conformance.json`. If you change one, update the
  * fixture and re-run BOTH test suites (TS + this plugin's PHPUnit) before
- * shipping — cross-language drift here is exactly the class of bug the
- * 2026-07-11 App Store remediation spent a whole session finding and fixing.
+ * shipping — cross-language drift here is exactly the class of bug this evaluator exists to avoid.
  *
  * @since 1.6.0
  */

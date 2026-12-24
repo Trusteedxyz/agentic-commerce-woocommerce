@@ -3,7 +3,7 @@
  * Plugin Name:       Trusteed for WooCommerce
  * Plugin URI:        https://trusteed.xyz/integrations/woocommerce
  * Description:       Connect your WooCommerce store to AI agents via MCP (Model Context Protocol). Enable Claude, ChatGPT, and any MCP-compatible agent to search your catalog and create carts.
- * Version:           2.5.23
+ * Version:           2.5.24
  * Author:            Trusteed
  * Author URI:        https://trusteed.xyz
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
  * Requires at least: 6.6
  * Requires Plugins:  woocommerce
  * WC requires at least: 8.0
- * WC tested up to:   11.0
+ * WC tested up to:   11.4
  * Requires PHP:      8.1
  *
  * @package Trusteed
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var string
  */
-define( 'TRUSTEED_VERSION', '2.5.23' );
+define( 'TRUSTEED_VERSION', '2.5.24' );
 
 /**
  * Plugin directory path (with trailing slash).
@@ -77,17 +77,11 @@ function agenticmcp_is_woocommerce_active() {
 	if ( class_exists( 'WooCommerce' ) ) {
 		return true;
 	}
-	/**
-	 * Filters the list of active plugin paths.
-	 *
-	 * Mirrors WordPress core (wp_get_active_and_valid_plugins) so the fallback
-	 * detection also catches network-activated WooCommerce installs.
-	 *
-	 * @since 2.0.0
-	 *
-	 * @param string[] $active_plugins Array of active plugin basenames.
-	 */
-	$active_plugins = apply_filters( 'active_plugins', get_option( 'active_plugins', array() ) );
+	// Plugins activos de este sitio y, en multisitio, los activados para toda la red.
+	$active_plugins = (array) get_option( 'active_plugins', array() );
+	if ( is_multisite() ) {
+		$active_plugins = array_merge( $active_plugins, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+	}
 	foreach ( $active_plugins as $plugin ) {
 		if ( false !== strpos( $plugin, 'woocommerce.php' ) ) {
 			return true;
@@ -102,6 +96,11 @@ function agenticmcp_is_woocommerce_active() {
  * @return void
  */
 function agenticmcp_woocommerce_missing_notice() {
+	// Sin WooCommerce el plugin no carga nada más: el aviso solo sale donde se gestionan los plugins.
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! is_object( $screen ) || 'plugins' !== $screen->id ) {
+		return;
+	}
 	?>
 	<div class="notice notice-error">
 		<p>

@@ -219,8 +219,8 @@ export const es = {
     rulesPeriod: "Últimos 7 días",
     rulesBlocksOne: "1 bloqueo",
     rulesBlocksMany: "{{count}} bloqueos",
-    rulesPendingOne: "1 pendiente de confirmar",
-    rulesPendingMany: "{{count}} pendientes de confirmar",
+    rulesPendingOne: "1 compra necesitaba aprobación",
+    rulesPendingMany: "{{count}} compras necesitaban aprobación",
     rulesFailOpenOne: "1 comprobación no se pudo evaluar",
     rulesFailOpenMany: "{{count}} comprobaciones no se pudieron evaluar",
     rulesEstimated: "Compras permitidas: cifra estimada",
@@ -865,7 +865,7 @@ export const es = {
       noChannel:
         "Mientras tanto, las compras por encima de este importe no se podrán completar; las de importe menor siguen con normalidad.",
     },
-    pendingConfirmationLast7d: "{{count}} esperando confirmación 7d",
+    pendingConfirmationLast7d: "{{count}} necesitaban aprobación (7 días)",
     // por regla EN OBSERVACIÓN: cuántas veces habría
     // pausado o bloqueado. Solo recuentos (D8): nunca «falso positivo».
     impact: {

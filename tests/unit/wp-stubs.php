@@ -104,6 +104,22 @@ if (!function_exists('delete_option')) {
     }
 }
 
+if (!function_exists('wp_json_file_decode')) {
+    function wp_json_file_decode($file, $options = [])
+    {
+        $raw = is_file($file) ? file_get_contents($file) : false;
+        return false === $raw ? null : json_decode($raw, !empty($options['associative']));
+    }
+}
+
+if (!function_exists('delete_metadata')) {
+    function delete_metadata($type, $id, $key, $value = '', $all = false): bool
+    {
+        $GLOBALS['__deleted_metadata'][] = [$type, $key, $all];
+        return true;
+    }
+}
+
 if (!function_exists('delete_transient')) {
     function delete_transient($key): bool
     {
@@ -132,6 +148,20 @@ if (!function_exists('wp_parse_url')) {
     function wp_parse_url($url, $component = -1)
     {
         return parse_url((string) $url, $component);
+    }
+}
+
+if (!function_exists('wp_strip_all_tags')) {
+    function wp_strip_all_tags($text, $remove_breaks = false): string
+    {
+        return trim(strip_tags((string) $text));
+    }
+}
+
+if (!function_exists('esc_url_raw')) {
+    function esc_url_raw($u, $protocols = null): string
+    {
+        return is_string($u) ? (string) preg_replace('/[^a-z0-9-~+_.?#=!&;,\/:%@$\|*\'()\[\]\x80-\xff]/i', '', $u) : '';
     }
 }
 

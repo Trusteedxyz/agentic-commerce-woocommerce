@@ -36,6 +36,7 @@ final class Trusteed_Agent_Woo_Adapter {
 	public const META_SESSION_ID = '_trusteed_checkout_session_id';
 	public const META_AGENT_DID  = '_trusteed_agent_did';
 	public const GATEWAY_ID      = 'trusteed_agent';
+	public const CREATED_VIA     = 'trusteed_agent';
 
 	/** @var Trusteed_Checkout_Enforcer|null */
 	private $enforcer;
@@ -174,7 +175,7 @@ final class Trusteed_Agent_Woo_Adapter {
 		$order = wc_create_order(
 			array(
 				'status'     => 'pending',
-				'created_via' => 'trusteed_agent',
+				'created_via' => self::CREATED_VIA,
 			)
 		);
 		if ( is_wp_error( $order ) || ! $order ) {
@@ -230,13 +231,21 @@ final class Trusteed_Agent_Woo_Adapter {
 	}
 
 	/**
-	 * @param string $trusteed_order_id Id de Trusteed.
+	 * @param string        $trusteed_order_id Id de Trusteed.
+	 * @param callable|null $finder            `wc_get_orders` o un doble (pruebas).
 	 * @return array<string,mixed>|null
 	 */
-	public function find_order_by_trusteed_id( string $trusteed_order_id ): ?array {
-		$found = wc_get_orders(
+	public function find_order_by_trusteed_id( string $trusteed_order_id, ?callable $finder = null ): ?array {
+		$finder = $finder ?? 'wc_get_orders';
+		// Works with both WooCommerce order storages; the match is verified below.
+		// Plugin Check slow-query warnings (meta_query, meta_key, meta_value): WooCommerce has no indexed column for this id,
+		// so it is a meta lookup; it runs once per order creation and reads at most 10 rows.
+		$found = call_user_func(
+			$finder,
 			array(
-				'limit'      => 1,
+				'limit'      => 10,
+				'orderby'    => 'date',
+				'order'      => 'ASC',
 				'return'     => 'objects',
 				'status'     => array_keys( wc_get_order_statuses() ),
 				'meta_query' => array(
@@ -245,9 +254,24 @@ final class Trusteed_Agent_Woo_Adapter {
 						'value' => $trusteed_order_id,
 					),
 				),
+				'meta_key'   => self::META_ORDER_ID,
+				'meta_value' => $trusteed_order_id,
 			)
 		);
-		return ( is_array( $found ) && isset( $found[0] ) ) ? $this->snapshot( $found[0] ) : null;
+		// Solo vale un pedido creado por Trusteed con EXACTAMENTE ese id; con duplicados, el más antiguo.
+		$match = null;
+		foreach ( is_array( $found ) ? $found : array() as $candidate ) {
+			if ( ! is_object( $candidate ) || (string) $candidate->get_meta( self::META_ORDER_ID, true ) !== $trusteed_order_id || self::CREATED_VIA !== (string) $candidate->get_created_via() ) {
+				continue;
+			}
+			if ( null === $match || (int) $candidate->get_id() < (int) $match->get_id() ) {
+				$match = $candidate;
+			}
+		}
+		if ( null === $match && is_array( $found ) && array() !== $found && class_exists( 'Trusteed_Logger' ) ) {
+			Trusteed_Logger::error( '[amcp] orders lookup returned an order that is not the requested one; ignored' );
+		}
+		return null === $match ? null : $this->snapshot( $match );
 	}
 
 	/**

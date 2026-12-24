@@ -215,8 +215,8 @@ export const en: Translations = {
     rulesPeriod: "Last 7 days",
     rulesBlocksOne: "1 block",
     rulesBlocksMany: "{{count}} blocks",
-    rulesPendingOne: "1 awaiting confirmation",
-    rulesPendingMany: "{{count}} awaiting confirmation",
+    rulesPendingOne: "1 purchase needed approval",
+    rulesPendingMany: "{{count}} purchases needed approval",
     rulesFailOpenOne: "1 check could not be evaluated",
     rulesFailOpenMany: "{{count}} checks could not be evaluated",
     rulesEstimated: "Allowed purchases: estimated figure",
@@ -838,7 +838,7 @@ export const en: Translations = {
       noChannel:
         "Until then, purchases above this amount cannot be completed; smaller ones carry on as normal.",
     },
-    pendingConfirmationLast7d: "{{count}} awaiting confirmation 7d",
+    pendingConfirmationLast7d: "{{count}} needed approval (7 days)",
     // per rule IN OBSERVATION: how many times it would
     // have paused or blocked. Counts only (D8): never "false positive".
     impact: {

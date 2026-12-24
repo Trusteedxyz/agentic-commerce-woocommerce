@@ -19,9 +19,6 @@ final class EnforcementFailurePolicyConformanceTest extends TestCase
     private static function fixture(): array
     {
         $path = __DIR__ . '/../../../../shared/src/enforcement/__fixtures__/platform-flow-conformance.json';
-        if (!is_file($path)) {
-            self::markTestSkipped('fixture compartido de packages/shared ausente: solo existe en el monorepo');
-        }
         $json = json_decode((string) file_get_contents($path), true);
         self::assertIsArray($json, 'el fixture tiene que ser alcanzable desde el monorepo');
         return $json;

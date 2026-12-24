@@ -6,10 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Trusteed for WooCommerce 2.5.23\n"
+"Project-Id-Version: Trusteed for WooCommerce 2.5.24\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 00:00+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -170,19 +169,6 @@ msgstr ""
 
 #: includes/admin/class-admin-router.php:350
 msgid "Internal error: SPA view not found."
-msgstr ""
-
-#: includes/class-checkout-enforcer.php:226
-#: includes/class-checkout-enforcer.php:269
-msgid ""
-"Your order could not be completed because it did not pass the store's agent "
-"verification rules. Please contact the store if you believe this is an error."
-msgstr ""
-
-#: includes/class-checkout-enforcer.php:278
-msgid ""
-"Your order could not be completed because it did not pass the store's agent "
-"verification rules."
 msgstr ""
 
 #: includes/class-api-client.php:311
@@ -389,10 +375,6 @@ msgstr ""
 
 #: includes/class-settings.php:553
 msgid "Enforcement"
-msgstr ""
-
-#: includes/class-settings.php:554
-msgid "Checkout enforcement (Spec-048)"
 msgstr ""
 
 #: includes/class-settings.php:555
@@ -602,10 +584,6 @@ msgid "When on, your store opens three protected connections (/quote, /orders, /
 msgstr ""
 
 #: includes/class-checkout-enforcer.php
-msgid "This purchase needs the store's approval before it can be paid."
-msgstr ""
-
-#: includes/class-checkout-enforcer.php
 msgid "Your order could not be verified right now. Please try again in a few minutes."
 msgstr ""
 
@@ -650,14 +628,6 @@ msgstr ""
 #: includes/class-catalog-sync.php:671
 #, php-format
 msgid "%d product(s) were skipped: no price, no name, no valid link, an unsupported stock status or too much data."
-msgstr ""
-
-#: includes/class-checkout-enforcer.php:421
-msgid "Your order could not be completed because it did not pass the store's agent verification rules. Please contact the store if you believe this is an error."
-msgstr ""
-
-#: includes/class-checkout-enforcer.php:495
-msgid "Your order could not be completed because it did not pass the store's agent verification rules."
 msgstr ""
 
 #: includes/class-privacy-policy-content.php:45
@@ -749,4 +719,12 @@ msgstr ""
 
 #: includes/class-settings.php:623
 msgid "An AI agent that buys by browsing your site looks like a person unless it signs its requests. If the check fails or is slow, the buyer is treated as a person. This setting applies immediately. Enforce takes effect once Trusteed enables full signature verification."
+msgstr ""
+
+#: includes/class-checkout-enforcer.php
+msgid "We could not complete your order right now. If you are shopping yourself, please try again in a little while. If it keeps happening, contact the store."
+msgstr ""
+
+#: includes/class-checkout-enforcer.php
+msgid "Your order did not pass the store's checks right now. If you are shopping yourself, please try again in a little while. If it keeps happening, contact the store."
 msgstr ""

@@ -88,7 +88,7 @@ class Trusteed_Token_Broker {
 	private string $plugin_version;
 
 	/**
-	 * Allowed API hostnames — S039-SEC-006.
+	 * Allowed API hostnames.
 	 * The S2S secret is included in every token-issue request; only these hosts
 	 * may receive it. Rejects http:// (no TLS) and arbitrary custom domains.
 	 *
@@ -115,7 +115,7 @@ class Trusteed_Token_Broker {
 	}
 
 	/**
-	 * S039-SEC-006: Validate the API base URL against the allowed-host list.
+	 * Validate the API base URL against the allowed-host list.
 	 *
 	 * Must use HTTPS and point to a Trusteed-owned hostname to prevent the
 	 * embed S2S secret from being sent to an attacker-controlled server.
@@ -250,7 +250,7 @@ class Trusteed_Token_Broker {
 			);
 		}
 
-		// S039-SEC-004: decrypt the stored secret before use.
+		// Decrypt the stored secret before use.
 		$stored_secret = (string) Trusteed_Options::get_option( 'embed_wp_secret', '' );
 		$embed_secret  = Trusteed_Crypto_Helper::decrypt( $stored_secret );
 
@@ -262,11 +262,11 @@ class Trusteed_Token_Broker {
 			);
 		}
 
-		// S039-SEC-006: validate the API base URL against the allowlist before
+		// Validate the API base URL against the allowlist before
 		// sending the S2S secret. Misconfigured or tampered options could otherwise
 		// exfiltrate the secret to an attacker-controlled host.
 		if ( ! self::is_allowed_api_url( $this->api_base_url ) ) {
-			Trusteed_Logger::error( '[amcp] S039-SEC-006: rejected API base URL (not in allowlist)' );
+			Trusteed_Logger::error( '[amcp] rejected API base URL (not in allowlist)' );
 			return new \WP_Error(
 				'configuration_error',
 				__( 'The API URL is not in the allowed hosts list.', 'trusteed-for-woocommerce' ),

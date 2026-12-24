@@ -5,8 +5,8 @@
  * ## El fallo que cierra
  *
  * `POST /api/v1/plugin/disconnect` no da de baja: responde `202 pending` con
- * un `confirmation_token` de un solo uso y 5 minutos de vida (spec-048 F6.BE
- * S5, anti-DoS por clave robada). Quien ejecuta la secuencia destructiva es
+ * un `confirmation_token` de un solo uso y 5 minutos de vida (anti-DoS
+ * por clave robada). Quien ejecuta la secuencia destructiva es
  * `POST /api/v1/plugin/disconnect/confirm`.
  *
  * El plugin llamaba sólo a la primera y descartaba la respuesta. Con el flag

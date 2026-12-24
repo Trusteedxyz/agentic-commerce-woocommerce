@@ -138,8 +138,7 @@ class Trusteed_Admin_Spa_Loader {
 			return;
 		}
 
-		$raw      = file_get_contents( $manifest_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$manifest = json_decode( $raw, true );
+		$manifest = wp_json_file_decode( $manifest_file, array( 'associative' => true ) );
 
 		if ( ! is_array( $manifest ) ) {
 			$this->maybe_show_build_notice();
@@ -189,7 +188,7 @@ class Trusteed_Admin_Spa_Loader {
 	/**
 	 * URL base de la API que se entrega al SPA (`__AMCP_CONFIG__.apiBase`).
 	 *
-	 * P6 (A1, 2026-11-23): el SPA da prioridad a ESTE valor sobre la constante grabada al compilar, así que aquí se
+	 * El SPA da prioridad a ESTE valor sobre la constante grabada al compilar, así que aquí se
 	 * decide a qué servidor hablará el navegador. Solo pasa una base que la lista de hosts permitidos del plugin
 	 * acepta (https y host de Trusteed; en desarrollo con WP_DEBUG, loopback/red privada); cualquier otra cosa —un
 	 * `api_base_url` manipulado— se sustituye por la base por defecto.
@@ -238,6 +237,9 @@ class Trusteed_Admin_Spa_Loader {
 		add_action(
 			'admin_notices',
 			static function (): void {
+				if ( ! Trusteed_Admin_Notice_Gate::screen_allowed() ) {
+					return;
+				}
 				printf(
 					'<div class="notice notice-warning"><p>%s</p></div>',
 					esc_html__( 'Trusteed: the admin-spa bundle has not been built. Run pnpm build in packages/wp-plugin.', 'trusteed-for-woocommerce' )

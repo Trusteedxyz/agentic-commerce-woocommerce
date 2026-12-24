@@ -581,7 +581,7 @@ class Trusteed_Catalog_Sync {
 	 * @return string ISO 8601 time of the attempt.
 	 */
 	private function record_full_sync( $success ) {
-		// F3.T6 — `attempt` always updates (audit trail); `success` and the legacy
+		// `attempt` always updates (audit trail); `success` and the legacy
 		// `agenticmcp_last_sync` (settings UI) only when all batches succeeded.
 		$now = gmdate( 'c' );
 		update_option( 'agenticmcp_last_sync_attempt', $now );
@@ -604,8 +604,7 @@ class Trusteed_Catalog_Sync {
 	 */
 	public function ajax_sync_catalog() {
 		// El JS de la página de ajustes manda el nonce como `_ajax_nonce` (convención de WordPress);
-		// `nonce` se sigue aceptando por compatibilidad. Antes solo se leía `nonce` y el botón nunca
-		// llegaba a sincronizar (P1 de A1, 2026-11-23).
+		// `nonce` también se acepta por compatibilidad: leer solo ese campo dejaría el botón sin sincronizar.
 		$raw_nonce = '';
 		if ( isset( $_POST['_ajax_nonce'] ) ) {
 			$raw_nonce = sanitize_text_field( wp_unslash( $_POST['_ajax_nonce'] ) );
@@ -752,7 +751,7 @@ class Trusteed_Catalog_Sync {
 		// Images (featured + gallery).
 		$payload['images'] = $this->get_product_images( $product );
 
-		// F2.T5 — Gap #7: currency / tags / product_type ingest.
+		// Gap #7: currency / tags / product_type ingest.
 		// Required by enforcement rules (R027 giftcard discovery,
 		// tag-based product matching) and multi-currency stores.
 		if ( function_exists( 'get_woocommerce_currency' ) ) {
@@ -771,7 +770,7 @@ class Trusteed_Catalog_Sync {
 		// "giftcard" (when WC Gift Cards plugin installed) | etc.
 		$payload['product_type'] = $product->get_type();
 
-		// 2026-10-16 — variaciones de los productos variables. Sin ellas el
+		// Variaciones de los productos variables. Sin ellas el
 		// catálogo guardaba `variants: []`, `create_cart` no podía exigir
 		// `variant_id` y la cotización de la tienda devolvía 409
 		// line_unavailable (`variation_id: 0`). Sólo los variables las llevan.

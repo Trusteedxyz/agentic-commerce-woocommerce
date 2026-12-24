@@ -287,7 +287,7 @@ final class Trusteed_Cart_Signals
     }
 
     // ═════════════════════════════════════════════════════════════════════
-    // Spec-048 Sprint E (T-E37, ADR-054) — Agentic Starter Kit signals.
+    // Agentic Starter Kit signals.
     //   R032 (blocked-category) — server-known product category match.
     //   R034 (blocked-sku-list) — variant ID Set lookup.
     //   R038 (max-items-per-order) — Σ quantities.
@@ -453,8 +453,7 @@ final class Trusteed_Cart_Signals
      * qty × unit price in store currency. Converts to integer cents (×100).
      * HIT first line where line_total_cents > $maxCents. Missing/null cap → PASS.
      *
-     * Parameter key (corrected 2026-07-30, same fix as the Magento and
-     * PrestaShop connectors): the canonical name is `maxCentsPerLine`, and it
+     * Parameter key: the canonical name is `maxCentsPerLine`, and it
      * is the only one the merchant panel's strict schema accepts. This helper
      * read `maxCents` — copied from R035, whose cap really is called that — so
      * a merchant-configured cap would never have reached it. `maxCents` is

@@ -63,6 +63,33 @@ final class MultiAddInputValidationTest extends TestCase
         self::assertSame('a.b.c', rawurldecode($out[Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM]));
     }
 
+    public function test_only_the_three_known_params_are_read_from_the_request(): void
+    {
+        $saved = $_GET;
+        $_GET  = [
+            Trusteed_Cart_Bridge::AGENT_ID_PARAM    => 'did:web:a.example',
+            Trusteed_Cart_Bridge::AGENT_TOKEN_PARAM => ['no'],
+            Trusteed_Cart_Bridge::ORIGIN_PARAM      => 'cualquier-cosa',
+            'otro'                                  => 'secreto',
+            'items'                                 => ['1'],
+        ];
+        $out = Trusteed_Multi_Add_Handler::read_forwardable_params();
+        $_GET = $saved;
+        self::assertSame([
+            Trusteed_Cart_Bridge::AGENT_ID_PARAM => 'did:web:a.example',
+            Trusteed_Cart_Bridge::ORIGIN_PARAM   => '1',
+        ], $out);
+    }
+
+    public function test_a_did_encoded_twice_is_decoded_before_it_is_kept(): void
+    {
+        $saved = $_GET;
+        $_GET  = [Trusteed_Cart_Bridge::AGENT_ID_PARAM => 'did%3Aweb%3Aa.example'];
+        $out   = Trusteed_Multi_Add_Handler::read_forwardable_params();
+        $_GET  = $saved;
+        self::assertSame([Trusteed_Cart_Bridge::AGENT_ID_PARAM => 'did:web:a.example'], $out);
+    }
+
     public function test_array_flag_never_reaches_sanitize_key(): void
     {
         // En PHP 8 + WP 6.0 sanitize_key(array) lanza TypeError: se comprueba en un proceso con stub estricto.

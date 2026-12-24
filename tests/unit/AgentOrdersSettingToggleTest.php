@@ -159,8 +159,8 @@ final class AgentOrdersSettingToggleTest extends TestCase
         $this->assertSame(0, preg_match('/<\?php\s+_e\(/', $row));
         $this->assertStringContainsString("esc_html_e( 'Agent orders'", $src);
         // save_setting va después de la verificación de nonce y antes de cerrar ese bloque (el `if` de nonce).
-        $nonce = (int) strpos($src, "'trusteed_failure_mode_save'\n");
-        $save  = (int) strpos($src, 'Trusteed_Agent_Orders_Endpoint::save_setting( $_POST )');
+        $nonce = (int) strpos($src, "wp_verify_nonce( \$nonce, 'trusteed_failure_mode_save' )");
+        $save  = (int) strpos($src, 'Trusteed_Agent_Orders_Endpoint::save_setting(');
         $end   = (int) strpos($src, "\$this->save_returns_page();");
         $this->assertTrue($nonce > 0 && $nonce < $save && $save < $end, 'save_setting dentro del bloque con nonce');
     }

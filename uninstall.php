@@ -28,14 +28,13 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
- * Dar de baja el comercio en Trusteed ANTES de borrar nada — 2026-09-05.
+ * Dar de baja el comercio en Trusteed ANTES de borrar nada.
  *
- * Hasta hoy este fichero borraba las opciones locales y no avisaba a nadie: el
- * comercio desaparecía de su WordPress y seguía publicado en
- * `/.well-known/merchant-index.json`, en `/api/v1/stores/directory` y con su
- * endpoint MCP anunciado, con la puntuación recalculándose sobre un catálogo
- * congelado. No había ninguna otra señal — WooCommerce no tiene el equivalente
- * al `app/uninstalled` de Shopify.
+ * Si solo se borrasen las opciones locales, el comercio desaparecería de su
+ * WordPress y seguiría publicado en `/.well-known/merchant-index.json`, en
+ * `/api/v1/stores/directory` y con su endpoint MCP anunciado, con la
+ * puntuación recalculándose sobre un catálogo congelado. WooCommerce no tiene
+ * el equivalente al `app/uninstalled` de Shopify, así que no hay otra señal.
  *
  * Va primero a propósito: necesita la clave y la URL base que el bucle de
  * abajo borra. Y es best-effort: si el backend no contesta, la desinstalación
@@ -126,6 +125,9 @@ $trusteed_transients = array(
 	'trusteed_eval_config_drift_notice',
 	'trusteed_capabilities_report_backoff',
 );
+
+// Avisos descartados por cada usuario (meta de usuario, no opción).
+delete_metadata( 'user', 0, 'trusteed_dismissed_notices', '', true );
 
 foreach ( $trusteed_transients as $trusteed_transient ) {
 	delete_transient( $trusteed_transient );

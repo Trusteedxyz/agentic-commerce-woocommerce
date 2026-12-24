@@ -55,7 +55,7 @@ class Trusteed_Agent_Event_Webhook {
 	private const RETRY_HOOK                = 'trusteed_agent_event_retry';
 
 	/**
-	 * F6.PHP1 / CR1 — Hard cap on the JSON body bytes persisted into a cron
+	 * Hard cap on the JSON body bytes persisted into a cron
 	 * row. `wp_schedule_single_event` serialises the args into the
 	 * `wp_options` table (cron array). Without this guard, a refund on an
 	 * order with many line items could bloat the options blob, slowing every
@@ -65,7 +65,7 @@ class Trusteed_Agent_Event_Webhook {
 	private const MAX_RETRY_BODY_SIZE = 65536; // 64 * 1024
 
 	/**
-	 * F6.PHP1 / S7 — Whitelist of `kind` values the plugin itself emits.
+	 * Whitelist of `kind` values the plugin itself emits.
 	 *
 	 * `handle_retry()` validates the decoded body's `kind` against this set
 	 * so an attacker with DB write access (compromised WP) cannot inject a
@@ -85,7 +85,7 @@ class Trusteed_Agent_Event_Webhook {
 	);
 
 	/**
-	 * F5.S3 — Admin-notice option flag set when an attempted dispatch is
+	 * Admin-notice option flag set when an attempted dispatch is
 	 * aborted because the HMAC secret is empty (plugin misconfigured or
 	 * disconnected mid-flight). Surfaced by class-settings.php via an
 	 * admin_notices hook.
@@ -202,7 +202,7 @@ class Trusteed_Agent_Event_Webhook {
 						'Content-Type'               => 'application/json',
 						'x-wc-webhook-source'        => get_site_url(),
 						'x-wc-webhook-topic'         => 'order.completed',
-						'x-wc-webhook-signature'     => base64_encode( hash_hmac( 'sha256', $raw_body, $secret, true ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+						'x-wc-webhook-signature'     => base64_encode( hash_hmac( 'sha256', $raw_body, $secret, true ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- WooCommerce webhooks sign the body with HMAC-SHA256 in base64; no other encoding is accepted.
 						'x-wc-webhook-delivery-id'   => $delivery_id,
 					),
 					'body'    => $raw_body,
@@ -388,7 +388,7 @@ class Trusteed_Agent_Event_Webhook {
 	/**
 	 * POST a signed payload to /v1/agent-events in blocking mode.
 	 *
-	 * Gap #10 (2026-05-24) — switched from fire-and-forget to blocking with a
+	 * Blocking with a
 	 * short 3s timeout. HTTP-level outcomes are now observable:
 	 *   - 2xx / 3xx → success, no log.
 	 *   - 4xx       → bug nuestro/auth/validation; log NON-retryable.
@@ -408,7 +408,7 @@ class Trusteed_Agent_Event_Webhook {
 
 		$headers = $this->build_signed_headers( $raw_body );
 		if ( null === $headers ) {
-			// F5.S3 — Fail-closed: dispatch aborted upstream when secret missing.
+			// Fail-closed: dispatch aborted upstream when secret missing.
 			return;
 		}
 
@@ -424,7 +424,7 @@ class Trusteed_Agent_Event_Webhook {
 	 *
 	 * @since 1.7.0
 	 *
-	 * F5.S3 — Returns null when the HMAC secret is empty. Callers MUST treat
+	 * Returns null when the HMAC secret is empty. Callers MUST treat
 	 * null as fail-closed (do NOT dispatch unsigned/placeholder payloads). The
 	 * legacy literal placeholder `'dev-bypass'` is removed entirely so a
 	 * misconfigured plugin can never POST a forged-looking signature header.
@@ -434,7 +434,7 @@ class Trusteed_Agent_Event_Webhook {
 	 */
 	private function build_signed_headers( string $raw_body ) {
 		if ( empty( $this->hmac_secret ) ) {
-			// F5.S3 — fail-closed: log + set admin-notice flag. NOT a fatal
+			// Fail-closed: log + set admin-notice flag. NOT a fatal
 			// error to avoid crashing WP admin during refund/cancel; the
 			// merchant must reconnect to restore the enforcement_hmac_secret.
 			Trusteed_Logger::error( '[amcp.agent_event] fail-closed: enforcement_hmac_secret missing — dispatch aborted' );
@@ -530,11 +530,11 @@ class Trusteed_Agent_Event_Webhook {
 	 *   completed_attempt=3 (retry #3 failed)              → +240s → schedule retry #4
 	 *   completed_attempt=4                                → give up (budget exhausted)
 	 *
-	 * F6.PHP1 / CR1-backoff — 1-indexed semantics so the docblock matches the
+	 * 1-indexed semantics so the docblock matches the
 	 * formula exactly:
 	 *   delay = RETRY_BASE_DELAY_SECONDS * 2^(completed_attempt - 1)
 	 *
-	 * F6.PHP1 / CR1 — Bodies larger than MAX_RETRY_BODY_SIZE are dropped to
+	 * Bodies larger than MAX_RETRY_BODY_SIZE are dropped to
 	 * avoid `wp_options` bloat (cron args are serialised into a single row).
 	 *
 	 * @since 1.7.0
@@ -547,7 +547,7 @@ class Trusteed_Agent_Event_Webhook {
 	 * @return void
 	 */
 	private function schedule_retry( string $raw_body, int $completed_attempt, string $reason ): void {
-		// F6.PHP1 / CR1 — size cap guard FIRST: never schedule oversize payloads.
+		// Size cap guard FIRST: never schedule oversize payloads.
 		$body_size = strlen( $raw_body );
 		if ( $body_size > self::MAX_RETRY_BODY_SIZE ) {
 			Trusteed_Logger::error( sprintf(
@@ -607,7 +607,7 @@ class Trusteed_Agent_Event_Webhook {
 	 * @return void
 	 */
 	public function handle_retry( $payload ): void {
-		// F6.PHP1 / S7 — Shape validation: anti event-injection. We never trust
+		// Shape validation: anti event-injection. We never trust
 		// the cron payload blindly because an attacker with DB write access
 		// (compromised WP install) could insert a row that, without these
 		// checks, would cause this method to sign + POST arbitrary events
@@ -698,7 +698,7 @@ class Trusteed_Agent_Event_Webhook {
 
 		$headers = $this->build_signed_headers( $raw_body );
 		if ( null === $headers ) {
-			// F5.S3 — secret rotated/disconnected between schedule and dispatch.
+			// Secret rotated/disconnected between schedule and dispatch.
 			return;
 		}
 

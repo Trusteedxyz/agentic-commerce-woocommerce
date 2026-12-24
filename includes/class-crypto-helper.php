@@ -2,7 +2,7 @@
 /**
  * Crypto Helper — symmetric encryption for sensitive WP options.
  *
- * S039-SEC-004: sensitive secrets stored in wp_options (embed S2S secret,
+ * Sensitive secrets stored in wp_options (embed S2S secret,
  * Trusteed API key) must not live in plaintext. This helper encrypts/decrypts
  * using sodium_crypto_secretbox (XSalsa20-Poly1305) with a 32-byte key.
  *
@@ -167,7 +167,7 @@ class Trusteed_Crypto_Helper {
 	 */
 	private static function log_key_warning(): void {
 		Trusteed_Logger::warning(
-			'[trusteed] S039-SEC-004: no encryption key material available (no WordPress salts and no ' .
+			'[trusteed] no encryption key material available (no WordPress salts and no ' .
 			'TRUSTEED_EMBED_SECRET_KEY constant). Secrets are stored as plaintext. ' .
 			'Define TRUSTEED_EMBED_SECRET_KEY in wp-config.php.'
 		);

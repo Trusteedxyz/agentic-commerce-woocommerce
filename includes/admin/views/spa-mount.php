@@ -29,7 +29,7 @@ $trusteed_allowed_sections = array(
 	'mis-reglas',
 	'seguridad',
 	'agentes',
-	// spec 065 F1 — sin esta entrada la página de readiness caía en silencio a
+	// Sin esta entrada la página de readiness caía en silencio a
 	// 'trust-center': el comerciante entraba por «Agent Readiness» y veía otro panel.
 	'agent-readiness',
 );

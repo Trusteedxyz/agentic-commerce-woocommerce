@@ -13,7 +13,7 @@ Trusteed never holds your money and never sees card numbers: payments go to your
 ## What you get
 
 - **Your rules, checked at your checkout.** Set limits on amounts and quantities, block products, categories or digital goods for agents, restrict countries and business hours, and decide how far an agent may go. At checkout the plugin asks Trusteed to check your rules.
-- **Your approval when you want it.** A rule can pause an agent's purchase until you approve it under **My sales → To approve**.
+- **Your approval when you want it.** A rule can pause a purchase made through Trusteed until you approve it under **My sales → To approve**. In your store's own checkout, that rule rejects the purchase of an agent that identifies itself.
 - **Signed receipts, where one is issued.** A Trust Receipt is signed by Trusteed and any later change to it is detected. Whether a receipt is issued depends on how the purchase was made and on your store's settings. The receipts issued are listed under **My sales → AI Sales** and each one can be downloaded as a ZIP file. A receipt is a verifiable record of what was done and of what your rules decided. It does not show who the agent or the buyer is, and it is not a qualified electronic signature or timestamp, so on its own it is not ready-made evidence for a bank or a court.
 - **A clear view of agent activity.** See which agents visited, what they tried to do and through which channel. Mark an agent as blocked, to watch, or allowed again; your rules apply that choice at checkout.
 - **A check of what agents actually see.** **Trust → Agent readiness** compares what your store advertises with what it actually answers, and says what could not be checked and why.

@@ -52,8 +52,8 @@ class Trusteed_Token_Verify_Result {
 	public string $kid;
 
 	/**
-	 * Single-use identifier of the token used for replay protection (spec-048
-	 * P2.8): the canonical `nonce` claim, or the legacy `jti` alias when
+	 * Single-use identifier of the token used for replay protection: the
+	 * canonical `nonce` claim, or the legacy `jti` alias when
 	 * `nonce` is absent (see Trusteed_Token_Verifier::extract_replay_identifier).
 	 * The property keeps its historical name `jti`. Empty string if absent or
 	 * malformed.
@@ -120,7 +120,7 @@ class Trusteed_Token_Verifier {
 	/**
 	 * Max allowed token age from iat to now (seconds). 30s grace on exp.
 	 *
-	 * Decision 48 (2026-10-02): the SAME number in every verifier — the 300 s
+	 * The SAME number in every verifier — the 300 s
 	 * the contract declares (`AgentTokenPayloadSchema`: `exp - iat <= 300`).
 	 * Agents mint their own tokens with up to 300 s of life, so a lower cap
 	 * (this one was 120) rejects legitimate tokens that are still valid for
@@ -130,7 +130,7 @@ class Trusteed_Token_Verifier {
 	private const MAX_AGE_SECONDS = 300;
 
 	/**
-	 * Format gate of the single-use identifier (spec-048 P2.8): base64url
+	 * Format gate of the single-use identifier: base64url
 	 * characters, 16–64 chars. 16–64 is the length the canonical token schema
 	 * (`AgentTokenPayloadSchema.nonce`) allows; the alphabet is the one the
 	 * server's nonce-consume endpoint (agent-events-nonce.routes.ts) accepts,
@@ -214,7 +214,7 @@ class Trusteed_Token_Verifier {
 
 		$now = time();
 
-		// H4 (2026-07-30) — `exp` and `iat` are MANDATORY. The canonical token
+		// `exp` and `iat` are MANDATORY. The canonical token
 		// schema requires both as positive integers, but both guards below used
 		// to hang off `> 0`, so a token that simply OMITTED the claim skipped
 		// the check entirely: without `exp` it never expired, without `iat` it
@@ -247,7 +247,7 @@ class Trusteed_Token_Verifier {
 		}
 
 		// Resolve public key from agentDidResolver (the list the server emits; the
-		// legacy DID-keyed map is accepted too — 2.3.6, Task 23a).
+		// Legacy DID-keyed map is accepted too — since 2.3.6).
 		$jwk = self::resolve_agent_did_public_key( $did_resolver, $did );
 		if ( null === $jwk ) {
 			// DID not in resolver — we cannot verify (not necessarily spoofed). Fail open.
@@ -281,8 +281,7 @@ class Trusteed_Token_Verifier {
 			return new Trusteed_Token_Verify_Result( Trusteed_Token_State::INVALID, $did, 0.0, 'sig_invalid' );
 		}
 
-		// Spec-048 P2.8 — single-use identifier for replay protection (B5,
-		// 2026-10-01). Read from the SIGNED payload (the signature was verified
+		// Single-use identifier for replay protection. Read from the SIGNED payload (the signature was verified
 		// above): the canonical claim is `nonce`; `jti` is only a legacy alias.
 		// Missing or malformed is INVALID to prevent unbounded replay via tokens
 		// minted without a single-use identifier. The `missing_jti` / `bad_jti`

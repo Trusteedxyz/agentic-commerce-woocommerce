@@ -95,7 +95,7 @@ final class Trusteed_Domain_Challenge {
 		}
 		nocache_headers();
 		header( 'Content-Type: text/plain; charset=utf-8' );
-		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- token hex validado.
+		echo esc_html( $body ); // El cuerpo es un token hexadecimal en text/plain: el escape no lo cambia.
 		exit;
 	}
 }

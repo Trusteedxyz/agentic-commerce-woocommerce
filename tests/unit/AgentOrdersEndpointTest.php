@@ -203,7 +203,7 @@ final class AgentOrdersEndpointTest extends TestCase
         $res = $this->endpoint->handle_create_order($this->signed($this->orderBody()));
         $this->assertSame(201, $res->get_status());
         $this->assertSame(
-            ['order_id' => 100, 'order_number' => '100', 'total_cents' => 6655, 'currency' => 'EUR', 'status' => 'pending'],
+            ['order_id' => 100, 'order_number' => '100', 'total_cents' => 6655, 'currency' => 'EUR', 'status' => 'pending', 'trusteed_order_id' => 'ord_123'],
             $res->get_data()
         );
         $this->assertSame('did:web:agent.example', $this->port->rules_agent_did);
@@ -275,6 +275,33 @@ final class AgentOrdersEndpointTest extends TestCase
         $this->assertSame($a->get_data()['order_id'], $b->get_data()['order_id']);
         $this->assertCount(1, $this->port->orders);
         $this->assertSame(1, count(array_keys($this->port->calls, 'create', true)));
+    }
+
+    public function test_new_order_is_201_existing_is_200_and_both_carry_the_trusteed_order_id(): void
+    {
+        $a = $this->endpoint->handle_create_order($this->signed($this->orderBody()));
+        $b = $this->endpoint->handle_create_order($this->signed($this->orderBody(), [], self::NOW - 1));
+        $this->assertSame(201, $a->get_status());
+        $this->assertSame(200, $b->get_status());
+        $this->assertSame('ord_123', $a->get_data()['trusteed_order_id']);
+        $this->assertSame('ord_123', $b->get_data()['trusteed_order_id']);
+    }
+
+    public function test_an_existing_order_that_does_not_match_the_request_is_not_returned(): void
+    {
+        $this->endpoint->handle_create_order($this->signed($this->orderBody()));
+        // Importe distinto del aprobado.
+        $res = $this->endpoint->handle_create_order($this->signed($this->orderBody(['expected_total_cents' => 100]), [], self::NOW - 1));
+        $this->assertSame(409, $res->get_status());
+        $this->assertSame('order_mismatch', $res->get_data()['error']['code']);
+        $this->assertArrayNotHasKey('payment_url', $res->get_data());
+        $this->assertArrayNotHasKey('order_id', $res->get_data());
+        // Moneda distinta de la que envía el servidor.
+        $res = $this->endpoint->handle_create_order($this->signed($this->orderBody(['currency' => 'USD']), [], self::NOW - 2));
+        $this->assertSame(409, $res->get_status());
+        // Moneda igual: pasa.
+        $res = $this->endpoint->handle_create_order($this->signed($this->orderBody(['currency' => 'eur']), [], self::NOW - 3));
+        $this->assertSame(200, $res->get_status());
     }
 
     public function test_orders_con_el_cerrojo_de_creacion_ajeno_da_409_y_no_crea_nada(): void
@@ -568,23 +595,42 @@ final class AgentOrdersEndpointTest extends TestCase
 
     // ── ronda 1: referencia en _stripe_intent_id y candado por referencia ─────
 
+    private static function refOrder(int $id, string $intent = '', string $tx = ''): object
+    {
+        return new class($id, $intent, $tx) {
+            public function __construct(public int $id, private string $intent, private string $tx) {}
+            public function get_transaction_id(): string { return $this->tx; }
+            public function get_meta(string $k, bool $single = true) { return '_stripe_intent_id' === $k ? $this->intent : ''; }
+        };
+    }
+
     public function test_reference_in_use_looks_at_stripe_intent_id_meta(): void
     {
         $seen   = [];
         $finder = function (array $q) use (&$seen): array {
             $seen[] = $q;
-            return isset($q['meta_query'][0]['key']) && '_stripe_intent_id' === $q['meta_query'][0]['key'] && 'pi_X' === $q['meta_query'][0]['value'] ? [77] : [];
+            return '_stripe_intent_id' === ($q['meta_key'] ?? null) && 'pi_X' === ($q['meta_value'] ?? null) ? [77] : [];
         };
-        $this->assertTrue(Trusteed_Agent_Orders_Endpoint::reference_in_use('pi_X', 5, $finder));
+        $load = fn(int $id): object => self::refOrder($id, 'pi_X');
+        $this->assertTrue(Trusteed_Agent_Orders_Endpoint::reference_in_use('pi_X', 5, $finder, $load));
         $this->assertSame([5], $seen[1]['exclude']);
-        $this->assertFalse(Trusteed_Agent_Orders_Endpoint::reference_in_use('pi_Y', 5, $finder));
+        $this->assertFalse(Trusteed_Agent_Orders_Endpoint::reference_in_use('pi_Y', 5, $finder, $load));
+    }
+
+    public function test_reference_in_use_ignores_an_order_returned_by_a_store_that_drops_the_filters(): void
+    {
+        // El almacén antiguo ignora meta_query y devuelve cualquier pedido: se verifica lo devuelto.
+        $finder = fn(array $q): array => [77];
+        $load   = fn(int $id): object => self::refOrder($id, 'pi_OTHER', 'ch_OTHER');
+        $this->assertFalse(Trusteed_Agent_Orders_Endpoint::reference_in_use('pi_X', 5, $finder, $load));
+        $this->assertTrue(Trusteed_Agent_Orders_Endpoint::reference_in_use('ch_OTHER', 5, $finder, $load), 'la referencia sí coincide con el cargo');
     }
 
     public function test_reference_in_use_by_foreign_stripe_intent_id_is_reference_reused_without_http(): void
     {
         $id    = $this->createdOrderId();
         $calls = 0;
-        $finder = fn(array $q): array => isset($q['meta_query']) ? [77] : [];
+        $finder = fn(array $q): array => isset($q['meta_key']) ? [77] : [];
         $endpoint = new Trusteed_Agent_Orders_Endpoint(
             $this->port,
             fn(): string => self::SECRET,
@@ -593,7 +639,7 @@ final class AgentOrdersEndpointTest extends TestCase
                 function (string $u, array $a) use (&$calls): array { $calls++; return ['status' => 0, 'body' => '']; },
                 fn(): string => 'sk_' . 'test_x',
                 fn(): ?array => null,
-                fn(string $r, int $i): bool => Trusteed_Agent_Orders_Endpoint::reference_in_use($r, $i, $finder)
+                fn(string $r, int $i): bool => Trusteed_Agent_Orders_Endpoint::reference_in_use($r, $i, $finder, fn(int $id): object => self::refOrder($id, $r))
             )
         );
         $res = $endpoint->handle_paid($this->signed($this->paidBody(), ['id' => (string) $id]));

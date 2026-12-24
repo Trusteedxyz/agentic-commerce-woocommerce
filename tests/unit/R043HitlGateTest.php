@@ -5,9 +5,8 @@ declare(strict_types=1);
 /**
  * Spec-048 Sprint E.2 T-E45 — R043 HITL Gate (WooCommerce).
  *
- * Pure-function tests for the R043 HITL detection helpers. The
- * on_order_processed hook is integration territory (needs WC) so we
- * cover only the detection + payload-shape helpers here.
+ * Pure-function tests for the R043 HITL detection helpers. The rejection lives in the checkout enforcer (see
+ * CheckoutEnforcerR043RejectionTest); only detection helpers are covered here.
  */
 
 if (!defined('ABSPATH')) {

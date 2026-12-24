@@ -72,7 +72,7 @@ final class PluginHeadersAndLoaderDepsTest extends TestCase
         $this->assertLessThan(strpos($install, 'Upload Plugin'), strpos($install, 'search'));
         $this->assertStringContainsString('== Source code ==', $src);
         $this->assertStringNotContainsString('draft: URL', $src);
-        $this->assertStringContainsString('https://github.com/Trusteedxyz/agentic-commerce-woocommerce/tree/v2.5.23/sources', $src);
+        $this->assertStringContainsString('https://github.com/Trusteedxyz/agentic-commerce-woocommerce/tree/v2.5.24/sources', $src);
         $this->assertStringContainsString('sh scripts/verify-build.sh', $src);
         $this->assertStringContainsString('only accepts restricted keys', $src);
         $this->assertStringContainsString('rk_', $src);

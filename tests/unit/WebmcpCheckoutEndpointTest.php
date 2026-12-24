@@ -120,7 +120,7 @@ final class WebmcpCheckoutEndpointTest extends TestCase
         $res  = $this->endpoint->handle($this->call('get_checkout'));
         $data = $res->get_data();
         $this->assertSame(200, $res->get_status());
-        $this->assertSame('1', $this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
+        $this->assertTrue(Trusteed_Agent_Mark::is_active($this->session, Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
         $this->assertSame('webmcp', $this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL));
         $this->assertSame('open', $data['status']);
         $this->assertSame('EUR', $data['currency']);
@@ -165,7 +165,7 @@ final class WebmcpCheckoutEndpointTest extends TestCase
         $this->assertSame(['flat_rate:1'], $this->session->get('chosen_shipping_methods'));
         $this->assertSame(2, $this->cart->calc); // una al cargar, otra tras aplicar
         $this->assertSame('flat_rate:1', $res->get_data()['fulfillment']['method_id']);
-        $this->assertSame('1', $this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
+        $this->assertTrue(Trusteed_Agent_Mark::is_active($this->session, Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
     }
 
     public function test_update_ignores_unknown_fields(): void

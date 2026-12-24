@@ -118,7 +118,7 @@ final class Trusteed_Test_Woo_Port
         return $this->quote_result;
     }
 
-    public function find_order_by_trusteed_id(string $trusteed_order_id): ?array
+    public function find_order_by_trusteed_id(string $trusteed_order_id, ?callable $finder = null): ?array
     {
         $this->calls[] = 'find';
         foreach ($this->orders as $o) {

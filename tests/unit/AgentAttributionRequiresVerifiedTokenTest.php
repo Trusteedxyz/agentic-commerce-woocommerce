@@ -256,7 +256,7 @@ final class AgentAttributionRequiresVerifiedTokenTest extends TestCase
         self::assertSame('true', $p['orderContext']['cartAttributes']['_agent_token_nonce_unavailable'] ?? null);
         self::assertArrayNotHasKey('_agent_token_signature_invalid', $p['orderContext']['cartAttributes']);
         self::assertSame('agentic_endpoint', $p['endpointClass']);
-        self::assertSame([], $order->meta, 'sin nonce aceptado no se guarda el DID para R023');
+        self::assertSame([], array_diff_key($order->meta, [Trusteed_Order_Fingerprint::META_FINGERPRINT => 1, Trusteed_Order_Fingerprint::META_AGENTIC => 1, Trusteed_Order_Fingerprint::META_ORDER_ID => 1, Trusteed_Order_Fingerprint::META_SCOPE => 1]), 'sin nonce aceptado no se guarda el DID para R023');
     }
 
     /** observe en el clásico: el pedido pasa y no se registra la atribución. */
@@ -344,7 +344,7 @@ final class AgentAttributionRequiresVerifiedTokenTest extends TestCase
         self::assertNull($p['agentId']);
         self::assertSame('true', $p['orderContext']['cartAttributes']['_agent_token_signature_invalid'] ?? null);
         self::assertArrayNotHasKey('_agent_token_nonce_unavailable', $p['orderContext']['cartAttributes']);
-        self::assertSame([], $order->meta);
+        self::assertSame([], array_diff_key($order->meta, [Trusteed_Order_Fingerprint::META_FINGERPRINT => 1, Trusteed_Order_Fingerprint::META_AGENTIC => 1, Trusteed_Order_Fingerprint::META_ORDER_ID => 1, Trusteed_Order_Fingerprint::META_SCOPE => 1]));
     }
 
     /** Un humano nunca se retiene por el almacén de nonces (no hay token que verificar). */
@@ -377,7 +377,7 @@ final class AgentAttributionRequiresVerifiedTokenTest extends TestCase
         self::assertSame(['merchantId', 'agentId', 'orderContext', 'platform', 'installationId', 'timestamp'], array_keys($p));
         self::assertNull($p['agentId']);
         self::assertArrayNotHasKey('_agent_token_present', $p['orderContext']['cartAttributes'] ?? []);
-        self::assertSame([], $order->meta);
+        self::assertSame([], array_diff_key($order->meta, [Trusteed_Order_Fingerprint::META_FINGERPRINT => 1, Trusteed_Order_Fingerprint::META_AGENTIC => 1, Trusteed_Order_Fingerprint::META_ORDER_ID => 1, Trusteed_Order_Fingerprint::META_SCOPE => 1]));
     }
 
     // ── Clásico ──────────────────────────────────────────────────────────────

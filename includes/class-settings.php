@@ -38,14 +38,6 @@ class Trusteed_Settings {
 	private $page_hook = '';
 
 	/**
-	 * Settings group name.
-	 *
-	 * @since 1.0.0
-	 * @var string
-	 */
-	private const SETTINGS_GROUP = 'agenticmcp_settings';
-
-	/**
 	 * Settings page slug.
 	 *
 	 * @since 1.0.0
@@ -113,7 +105,6 @@ class Trusteed_Settings {
 			? $api_client
 			: new Trusteed_Api_Client();
 
-		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'wp_ajax_agenticmcp_test_connection', array( $this, 'ajax_test_connection' ) );
 		add_action( 'wp_ajax_agenticmcp_onboard', array( $this, 'ajax_onboard' ) );
 		add_action( 'wp_ajax_agenticmcp_connect_key', array( $this, 'ajax_connect_api_key' ) );
@@ -121,17 +112,19 @@ class Trusteed_Settings {
 		// Gap 5 — surface the config-drift notice on every admin screen so the
 		// merchant cannot miss repeated 4xx responses from /v1/rules/evaluate.
 		add_action( 'admin_notices', array( $this, 'maybe_render_config_drift_notice' ) );
-		// F5.S3 — surface fail-closed HMAC-missing condition so merchant can
+		// Surface fail-closed HMAC-missing condition so merchant can
 		// reconnect the plugin instead of silently dropping enforcement events.
 		add_action( 'admin_notices', array( $this, 'maybe_render_hmac_missing_notice' ) );
-		// F6.PHP2 / M1 — surface the stub installation_id condition so a
+		// Surface the stub installation_id condition so a
 		// post-upgrade store without re-onboard does not silently get
 		// every enforcement call rejected.
 		add_action( 'admin_notices', array( $this, 'maybe_render_enforcement_stub_notice' ) );
+		Trusteed_Admin_Notice_Gate::register();
+		add_action( 'admin_print_footer_scripts', array( 'Trusteed_Admin_Notice_Gate', 'print_script' ), 5 );
 	}
 
 	/**
-	 * F6.PHP2 / M1 — render an admin notice when the plugin booted with
+	 * Render an admin notice when the plugin booted with
 	 * the sentinel `STUB_INSTALLATION_ID`, which indicates the merchant
 	 * upgraded the plugin without re-running onboarding. The notice is
 	 * NOT user-dismissible: it is cleared only after a successful
@@ -152,7 +145,7 @@ class Trusteed_Settings {
 			return;
 		}
 		// Sin conectar, el formulario de alta ya es la llamada a la acción: el aviso sólo aplica a una tienda conectada.
-		if ( '' === (string) Trusteed_Options::get_option( 'merchant_id', '' ) ) {
+		if ( '' === (string) Trusteed_Options::get_option( 'merchant_id', '' ) || ! Trusteed_Admin_Notice_Gate::screen_allowed() ) {
 			return;
 		}
 		?>
@@ -165,7 +158,7 @@ class Trusteed_Settings {
 	}
 
 	/**
-	 * F5.S3 — render an admin notice when the agent-event webhook (or any
+	 * Render an admin notice when the agent-event webhook (or any
 	 * other HMAC-signed outbound call) was aborted because the plugin's
 	 * `enforcement_hmac_secret` is empty. Set by Trusteed_Agent_Event_Webhook
 	 * (and sibling clients) as `update_option( NOTICE_OPTION_HMAC_MISSING, 1 )`.
@@ -184,11 +177,16 @@ class Trusteed_Settings {
 		if ( ! class_exists( 'Trusteed_Agent_Event_Webhook' ) ) {
 			return;
 		}
-		if ( ! Trusteed_Options::get_option( 'enforcement_hmac_missing_notice' ) ) {
+		$problem = Trusteed_Options::get_option( 'enforcement_hmac_missing_notice' );
+		if ( ! $problem ) {
+			Trusteed_Admin_Notice_Gate::forget( 'hmac_missing' );
+			return;
+		}
+		if ( ! Trusteed_Admin_Notice_Gate::should_show( 'hmac_missing', $problem, true ) ) {
 			return;
 		}
 		?>
-		<div class="notice notice-error is-dismissible">
+		<div class="notice notice-error<?php echo Trusteed_Admin_Notice_Gate::on_trusteed_screen() ? '' : ' is-dismissible'; ?>"<?php Trusteed_Admin_Notice_Gate::print_attributes( 'hmac_missing', $problem ); ?>>
 			<p><strong><?php esc_html_e( 'Trusteed — incomplete integration', 'trusteed-for-woocommerce' ); ?></strong></p>
 			<p>
 				<?php
@@ -214,11 +212,16 @@ class Trusteed_Settings {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		if ( ! get_transient( Trusteed_Enforcement_Api_Client::EVAL_4XX_NOTICE_TRANSIENT ) ) {
+		$problem = get_transient( Trusteed_Enforcement_Api_Client::EVAL_4XX_NOTICE_TRANSIENT );
+		if ( ! $problem ) {
+			Trusteed_Admin_Notice_Gate::forget( 'config_drift' );
+			return;
+		}
+		if ( ! Trusteed_Admin_Notice_Gate::should_show( 'config_drift', $problem ) ) {
 			return;
 		}
 		?>
-		<div class="notice notice-warning is-dismissible">
+		<div class="notice notice-warning is-dismissible"<?php Trusteed_Admin_Notice_Gate::print_attributes( 'config_drift', $problem ); ?>>
 			<p><strong><?php esc_html_e( 'Trusteed — possible misconfiguration', 'trusteed-for-woocommerce' ); ?></strong></p>
 			<p>
 				<?php
@@ -258,7 +261,7 @@ class Trusteed_Settings {
 	}
 
 	/**
-	 * Quita de la barra lateral de WooCommerce la entrada «Trusteed» antigua (P11, informe A1 2026-11-23).
+	 * Quita de la barra lateral de WooCommerce la entrada «Trusteed» antigua.
 	 *
 	 * El menú superior «Trusteed» ya es la entrada; con esta había dos con el mismo nombre. La página sigue REGISTRADA
 	 * (es el destino de «Conecta tu tienda» y se alcanza por URL) y se oculta solo en admin_head, no en admin_menu:
@@ -269,54 +272,6 @@ class Trusteed_Settings {
 	 */
 	public function hide_menu_entry() {
 		remove_submenu_page( 'woocommerce', self::PAGE_SLUG );
-	}
-
-	/**
-	 * Register settings with the WordPress Settings API.
-	 * Only called to keep backward compatibility with options that may
-	 * already be stored. Onboarding now uses AJAX (ajax_onboard).
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	public function register_settings() {
-		// Keep registration so existing stored options are not orphaned.
-		register_setting(
-			self::SETTINGS_GROUP,
-			'agenticmcp_api_key',
-			array(
-				'type'              => 'string',
-				'sanitize_callback' => 'sanitize_text_field',
-				'default'           => '',
-			)
-		);
-		register_setting(
-			self::SETTINGS_GROUP,
-			'trusteed_embed_wp_secret',
-			array(
-				'type'    => 'string',
-				'default' => '',
-			)
-		);
-	}
-
-	/**
-	 * Sanitize the embed WP secret on save.
-	 *
-	 * @since 1.1.0
-	 *
-	 * @param mixed $value Raw submitted value.
-	 * @return string Sanitized secret or existing stored value.
-	 */
-	public function sanitize_embed_secret( $value ) {
-		$sanitized = sanitize_text_field( (string) $value );
-
-		if ( '' === $sanitized ) {
-			return (string) Trusteed_Options::get_option( 'embed_wp_secret', '' );
-		}
-
-		return Trusteed_Crypto_Helper::encrypt( $sanitized );
 	}
 
 	/**
@@ -538,7 +493,7 @@ class Trusteed_Settings {
 	}
 
 	/**
-	 * Render the spec-048 enforcement controls.
+	 * Render the enforcement controls.
 	 *
 	 * Exposes the `trusteed_failure_mode` toggle: 'enforce' (fail-closed,
 	 * INDETERMINATE → BLOCK) vs 'observe' (fail-open + telemetry only).
@@ -555,26 +510,28 @@ class Trusteed_Settings {
 		}
 
 		// Persist on POST (nonce-guarded, capability-guarded).
-		if (
-			isset( $_POST['trusteed_failure_mode_nonce'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
-			&& wp_verify_nonce(
-				sanitize_text_field( wp_unslash( $_POST['trusteed_failure_mode_nonce'] ) ), // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
-				'trusteed_failure_mode_save'
-			)
-			&& isset( $_POST['trusteed_failure_mode'] )
-		) {
+		$nonce = isset( $_POST['trusteed_failure_mode_nonce'] ) && is_string( $_POST['trusteed_failure_mode_nonce'] )
+			? sanitize_text_field( wp_unslash( $_POST['trusteed_failure_mode_nonce'] ) )
+			: '';
+		if ( '' !== $nonce && wp_verify_nonce( $nonce, 'trusteed_failure_mode_save' ) && isset( $_POST['trusteed_failure_mode'] ) ) {
 			$submitted = sanitize_text_field( wp_unslash( $_POST['trusteed_failure_mode'] ) );
 			$value     = 'observe' === $submitted ? 'observe' : 'enforce';
 			$failure_mode_changed = $value !== (string) Trusteed_Options::get_option( 'failure_mode', 'enforce' );
 			update_option( 'trusteed_failure_mode', $value );
-			if ( isset( $_POST['trusteed_browser_agent_signature_mode'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
+			if ( isset( $_POST['trusteed_browser_agent_signature_mode'] ) ) {
 				update_option(
 					'trusteed_browser_agent_signature_mode',
-					Trusteed_Browser_Agent_Signature::normalize_mode( sanitize_text_field( wp_unslash( $_POST['trusteed_browser_agent_signature_mode'] ) ) ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
+					Trusteed_Browser_Agent_Signature::normalize_mode( sanitize_text_field( wp_unslash( $_POST['trusteed_browser_agent_signature_mode'] ) ) )
 				);
 			}
-			update_option( 'trusteed_webmcp_checkout_tools', isset( $_POST['trusteed_webmcp_checkout_tools'] ) && 'on' === sanitize_text_field( wp_unslash( $_POST['trusteed_webmcp_checkout_tools'] ) ) ? 'on' : 'off' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
-			Trusteed_Agent_Orders_Endpoint::save_setting( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification -- nonce y capacidad dentro.
+			update_option( 'trusteed_webmcp_checkout_tools', isset( $_POST['trusteed_webmcp_checkout_tools'] ) && 'on' === sanitize_text_field( wp_unslash( $_POST['trusteed_webmcp_checkout_tools'] ) ) ? 'on' : 'off' );
+			Trusteed_Agent_Orders_Endpoint::save_setting(
+				array(
+					'trusteed_failure_mode_nonce'   => $nonce,
+					'trusteed_agent_orders_enabled' => isset( $_POST['trusteed_agent_orders_enabled'] ) ? sanitize_text_field( wp_unslash( $_POST['trusteed_agent_orders_enabled'] ) ) : null,
+					'trusteed_agent_orders_original' => isset( $_POST['trusteed_agent_orders_original'] ) ? sanitize_text_field( wp_unslash( $_POST['trusteed_agent_orders_original'] ) ) : null,
+				)
+			);
 			// Solo el modo de fallo se lee al arrancar el plugin; el de firmas aplica al instante.
 			echo '<div class="notice notice-success is-dismissible"><p>'
 				. ( $failure_mode_changed
@@ -661,13 +618,13 @@ class Trusteed_Settings {
 	 * @return void
 	 */
 	private function save_returns_page(): void {
-		if (
-			! isset( $_POST['trusteed_returns_page_nonce'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
-			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['trusteed_returns_page_nonce'] ) ), 'trusteed_returns_page_save' ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
-		) {
+		$nonce = isset( $_POST['trusteed_returns_page_nonce'] ) && is_string( $_POST['trusteed_returns_page_nonce'] )
+			? sanitize_text_field( wp_unslash( $_POST['trusteed_returns_page_nonce'] ) )
+			: '';
+		if ( '' === $nonce || ! wp_verify_nonce( $nonce, 'trusteed_returns_page_save' ) || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		$id = isset( $_POST['trusteed_returns_page_id'] ) ? absint( wp_unslash( $_POST['trusteed_returns_page_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked with wp_verify_nonce() in this same block.
+		$id = isset( $_POST['trusteed_returns_page_id'] ) ? absint( wp_unslash( $_POST['trusteed_returns_page_id'] ) ) : 0;
 		if ( $id > 0 && 'publish' !== get_post_status( $id ) ) {
 			$id = 0;
 		}
@@ -740,7 +697,7 @@ class Trusteed_Settings {
 
 		$email    = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 		// Nonce (check_ajax_referer) and capability (manage_woocommerce) are verified above. A password must not be altered by sanitize_text_field().
-		$password = isset( $_POST['password'] ) && is_string( $_POST['password'] ) ? wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- password must not be altered.
+		$password = isset( $_POST['password'] ) && is_string( $_POST['password'] ) ? wp_unslash( $_POST['password'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the password is a secret sent as typed to the Trusteed login; sanitizing it would change it and the login would fail.
 
 		if ( empty( $email ) || empty( $password ) ) {
 			wp_send_json_error( array( 'message' => __( 'Email and password are required.', 'trusteed-for-woocommerce' ) ) );
@@ -778,7 +735,7 @@ class Trusteed_Settings {
 		if ( ! empty( $result['tier'] ) ) {
 			update_option( 'agenticmcp_tier', sanitize_text_field( $result['tier'] ) );
 		}
-		// F1.T1 — enforcement HMAC + Woo webhook secrets. Backward-compat: if a
+		// Enforcement HMAC + Woo webhook secrets. Backward-compat: if a
 		// legacy backend omits these fields the plugin keeps its previous
 		// (broken) fallback (`trusteed_enforcement_installation_id` UUID stub +
 		// empty HMAC). New backends always populate them.
@@ -788,7 +745,7 @@ class Trusteed_Settings {
 				'trusteed_enforcement_installation_id',
 				$new_install_id
 			);
-			// F6.PHP2 / M1 — clear stub-id admin notice once a real
+			// Clear stub-id admin notice once a real
 			// installation id is provisioned by the backend.
 			if (
 				class_exists( 'Trusteed_Plugin' )
@@ -805,6 +762,8 @@ class Trusteed_Settings {
 					sanitize_text_field( $result['enforcement_hmac_secret'] )
 				)
 			);
+			// Con el secreto nuevo el problema que decía el aviso ya no existe.
+			Trusteed_Options::delete_option( 'enforcement_hmac_missing_notice' );
 		}
 		if ( ! empty( $result['woo_webhook_secret'] ) ) {
 			update_option(
@@ -866,6 +825,7 @@ class Trusteed_Settings {
 
 		// Key validated by the backend — persist it (encrypted at rest) and metadata.
 		Trusteed_Api_Client::store_api_key( Trusteed_Api_Client::key_to_persist( $result, $api_key ) );
+		Trusteed_Options::delete_option( 'enforcement_hmac_missing_notice' );
 		if ( ! empty( $result['merchant_id'] ) ) {
 			update_option( 'trusteed_merchant_id', sanitize_text_field( $result['merchant_id'] ) );
 		}
@@ -902,15 +862,15 @@ class Trusteed_Settings {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'trusteed-for-woocommerce' ) ), 403 );
 		}
 
-		// F3.T7 Gap #8 — Best-effort remote revoke BEFORE deleting local
+		// Best-effort remote revoke BEFORE deleting local
 		// credentials. If the backend is unreachable we still proceed with
 		// the local wipe so the merchant can always recover the WP side.
 		//
-		// 2026-09-05: esto llamaba SÓLO a `/plugin/disconnect` y descartaba la
-		// respuesta. Con la confirmación activa en el servidor (su valor por
-		// defecto) esa ruta contesta `202 pending` y **no da de baja nada**:
-		// el comercio perdía sus credenciales aquí y seguía publicado en el
-		// registro público, en el directorio y con su endpoint MCP anunciado.
+		// Llamar SÓLO a `/plugin/disconnect` y descartar la respuesta no basta:
+		// con la confirmación activa en el servidor (su valor por defecto) esa
+		// ruta contesta `202 pending` y **no da de baja nada**, y el comercio
+		// perdería sus credenciales aquí y seguiría publicado en el registro
+		// público, en el directorio y con su endpoint MCP anunciado.
 		// `Trusteed_Disconnect` completa las dos fases.
 		$api_key = Trusteed_Api_Client::get_stored_api_key();
 		if ( ! empty( $api_key ) ) {
@@ -940,7 +900,7 @@ class Trusteed_Settings {
 		delete_option( 'agenticmcp_last_sync_success' );
 		delete_option( 'agenticmcp_full_sync_state' );
 		delete_transient( 'agenticmcp_full_sync_pause' );
-		// F1.T1 — clear enforcement + webhook secrets on disconnect.
+		// Clear enforcement + webhook secrets on disconnect.
 		Trusteed_Options::delete_option( 'enforcement_installation_id' );
 		Trusteed_Options::delete_option( 'enforcement_hmac_secret' );
 		Trusteed_Options::delete_option( 'woo_webhook_secret' );

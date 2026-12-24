@@ -824,7 +824,7 @@ class Trusteed_Api_Client {
 		}
 
 		if ( $status_code >= 400 ) {
-			// 2026-09-09 (auditoría de onboarding, hueco A5) — este orden estaba
+			// Este orden estaba
 			// invertido: `error` es el código estable por el que ramifica una
 			// máquina (`wrong_deployment`, `invalid_store_url`…) y `message` es
 			// la frase escrita para una persona. Con `error` primero, un rechazo

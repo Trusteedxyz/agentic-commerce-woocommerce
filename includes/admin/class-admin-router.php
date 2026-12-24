@@ -79,7 +79,7 @@ class Trusteed_Admin_Router {
 	private const SLUG_SEGURIDAD = 'amcp-seguridad';
 
 	/**
-	 * Agent Readiness submenu slug (spec 065 F1).
+	 * Agent Readiness submenu slug.
 	 *
 	 * @since 1.3.0
 	 * @var string
@@ -191,7 +191,7 @@ class Trusteed_Admin_Router {
 			56
 		);
 
-		// Unified 7-entry menu (design 2026-10-03 §4): same order and wording as
+		// Unified 7-entry menu: same order and wording as
 		// Shopify, PrestaShop and Magento. Slugs never change (they are the permission
 		// key and the target of the SPA's internal links).
 		$visible = array(
@@ -331,7 +331,7 @@ class Trusteed_Admin_Router {
 	}
 
 	/**
-	 * Render the Agent Readiness SPA shell (spec 065 F1).
+	 * Render the Agent Readiness SPA shell.
 	 *
 	 * @since 1.3.0
 	 *

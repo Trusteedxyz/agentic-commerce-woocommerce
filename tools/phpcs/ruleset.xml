@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!-- Reglas de WordPress que revisa Plugin Check (seguridad, base de datos, funciones, i18n, prefijos). Aproximacion con
+     WPCS: no incluye los sniffs propios de Plugin Check, que se pasan aparte en el laboratorio. -->
+<ruleset name="Trusteed WordPress.org">
+	<arg name="extensions" value="php"/>
+	<arg value="s"/>
+	<rule ref="WordPress.Security"/>
+	<rule ref="WordPress.DB.PreparedSQL"/>
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
+	<rule ref="WordPress.DB.DirectDatabaseQuery"/>
+	<rule ref="WordPress.PHP.NoSilencedErrors"/>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions"/>
+	<rule ref="WordPress.PHP.DevelopmentFunctions"/>
+	<rule ref="WordPress.WP.AlternativeFunctions"/>
+	<rule ref="WordPress.WP.DeprecatedFunctions"/>
+	<rule ref="WordPress.WP.I18n"/>
+	<rule ref="WordPress.WP.EnqueuedResources"/>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals"/>
+	<config name="text_domain" value="trusteed-for-woocommerce"/>
+	<config name="prefixes" value="trusteed,agenticmcp,amcp"/>
+	<config name="minimum_wp_version" value="6.6"/>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/tests/*</exclude-pattern>
+</ruleset>

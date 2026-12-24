@@ -239,8 +239,8 @@ final class HumanCheckoutNotBlockedByOutageTest extends TestCase
         $this->session->set(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL, 'webmcp');
         $this->session->set(Trusteed_Cart_Bridge::SESSION_AGENT_TOKEN, 'aGVhZGVy.cGF5bG9hZA.c2ln');
         self::assertSame('ALLOW', $this->run_eval('merchant-1', 'observe'));
-        self::assertNull($this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
-        self::assertNull($this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL));
+        self::assertTrue(Trusteed_Agent_Mark::is_active($this->session, Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN), 'la marca no se gasta con un ALLOW');
+        self::assertSame('webmcp', $this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL));
         self::assertNull($this->session->get(Trusteed_Cart_Bridge::SESSION_AGENT_TOKEN));
     }
 
@@ -251,7 +251,7 @@ final class HumanCheckoutNotBlockedByOutageTest extends TestCase
         $this->session->set(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL, 'webmcp');
         $this->session->set(Trusteed_Cart_Bridge::SESSION_AGENT_TOKEN, 'aGVhZGVy.cGF5bG9hZA.c2ln');
         self::assertSame(Trusteed_Checkout_Enforcer::DECISION_UNAVAILABLE, $this->run_eval());
-        self::assertSame('1', $this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
+        self::assertTrue(Trusteed_Agent_Mark::is_active($this->session, Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
         self::assertSame('webmcp', $this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_CHANNEL));
         self::assertNull($this->session->get(Trusteed_Cart_Bridge::SESSION_AGENT_TOKEN), 'el token sí se consume');
         // Reenvío sin tool: sigue siendo agente.
@@ -290,7 +290,7 @@ final class HumanCheckoutNotBlockedByOutageTest extends TestCase
         $GLOBALS['trusteed_test_is_checkout'] = true;
         $enforcer = new Trusteed_Checkout_Enforcer($this->client, 'merchant-1', 'inst');
         $enforcer->capture_agent_session_early();
-        self::assertSame('1', $this->session->get(Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
+        self::assertTrue(Trusteed_Agent_Mark::is_active($this->session, Trusteed_Cart_Bridge::SESSION_AGENTIC_ORIGIN));
         self::assertNull($this->session->get(Trusteed_Cart_Bridge::SESSION_AGENT_ID));
     }
 
